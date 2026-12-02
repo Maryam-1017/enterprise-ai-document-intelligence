@@ -1,0 +1,20 @@
+# ---- Core API ----
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-multipart==0.0.20
+email-validator==2.2.0      # required by pydantic EmailStr
+
+# ---- Database ----
+SQLAlchemy==2.0.36
+
+# ---- Auth ----
+PyJWT==2.10.1
+
+# ---- Numerics (vector math) ----
+numpy==2.2.1
+
+# ---- Document extraction ----
+PyMuPDF==1.25.1          # PDF text + page geometry
+python-docx==1.1.2       # DOCX
