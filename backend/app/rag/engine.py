@@ -16,6 +16,7 @@ checked here:
 from __future__ import annotations
 
 import logging
+import math
 import re
 from dataclasses import dataclass, field
 
@@ -24,9 +25,8 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.llm.base import LLMError
 from app.llm.registry import get_llm
-from app.rag.prompts import SYSTEM_PROMPT, build_context_blocks, build_user_message
-from app.rag.retriever import Retriever
-from app.rag.vector_store import ScoredChunk
+from app.rag.prompts import SYSTEM_PROMPT, build_context_blocks
+from app.rag.retriever import RetrievalResult, Retriever
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -39,18 +39,46 @@ NO_CONTEXT_ANSWER = (
     "is still processing, or because it was uploaded to a different workspace."
 )
 
-# Bands for the evidence label, read off the retrieval score (a cosine
-# similarity in [-1, 1]).
+LOW_EVIDENCE_ANSWER = (
+    "I found some loosely related passages, but none of them actually answer "
+    "that question, so I am not going to guess. Try naming the document or "
+    "using wording closer to how it would appear in the text."
+)
+
+# Ordering for the answer gate. A question is answered only when its evidence
+# reaches the configured floor.
+_EVIDENCE_RANK = {"none": 0, "weak": 1, "moderate": 2, "strong": 3}
+
+
+def _below_floor(evidence: str, floor: str) -> bool:
+    if floor == "none":
+        return False
+    return _EVIDENCE_RANK.get(evidence, 0) < _EVIDENCE_RANK.get(floor, 0)
+
+# Bands for the evidence label.
 #
-# The two embedders produce different score distributions and need different
-# bands. A trained sentence encoder puts genuinely relevant passages around
-# 0.5-0.8. The lexical fallback only scores shared vocabulary, so a correct hit
-# typically lands near 0.2-0.4 - applying the semantic bands to it would label
-# every correct retrieval "weak" and make the indicator useless.
+# Since Stage 2 the final `score` can come from three incompatible scales: a
+# cosine similarity in [-1, 1], a reciprocal-rank-fusion score of roughly
+# 1/60 per list, or an unbounded cross-encoder logit. Thresholding whichever
+# one happens to be last would make the indicator meaningless, so the label is
+# always computed from the best *calibrated* signal available, in this order:
+#
+#   1. cross-encoder relevance, squashed through a sigmoid into a probability
+#   2. dense cosine similarity (different bands per embedder, see below)
+#   3. lexical rank, when a chunk was found by BM25 alone
+#
+# A trained sentence encoder puts genuinely relevant passages around 0.5-0.8.
+# The hashing fallback only scores shared vocabulary, so a correct hit lands
+# nearer 0.2-0.4; applying the semantic bands to it would label every correct
+# retrieval "weak" and make the indicator useless.
 STRONG_EVIDENCE_SEMANTIC = 0.55
 MODERATE_EVIDENCE_SEMANTIC = 0.35
 STRONG_EVIDENCE_LEXICAL = 0.30
 MODERATE_EVIDENCE_LEXICAL = 0.15
+
+# Cross-encoder logits put a confident match well above 0; sigmoid(0) = 0.5.
+STRONG_EVIDENCE_RERANK = 0.50
+MODERATE_EVIDENCE_RERANK = 0.20
 
 
 @dataclass(slots=True)
@@ -80,6 +108,14 @@ class AnswerResult:
     chunks_retrieved: int = 0
     candidates_considered: int = 0
 
+    # Which retrieval stages produced this answer. Surfaced through the API so
+    # a user can tell whether an answer came from dense search, fusion or a
+    # reranker without reading the server log.
+    strategy: str = "vector"
+    reranker: str = "none"
+    scored_by: str = "vector"
+
+
     @property
     def total_ms(self) -> int:
         return self.retrieval_ms + self.generation_ms
@@ -92,16 +128,39 @@ def _snippet(text: str, limit: int = 320) -> str:
     return text[:limit].rsplit(" ", 1)[0] + "..."
 
 
-def _evidence_label(chunks: list[ScoredChunk]) -> str:
+def _band(value: float, strong: float, moderate: float) -> str:
+    if value >= strong:
+        return "strong"
+    if value >= moderate:
+        return "moderate"
+    return "weak"
+
+
+def _evidence_label(result: "RetrievalResult") -> str:
     """Report evidence strength from measured retrieval scores.
 
     Deliberately derived from retrieval, not from asking the model how
     confident it is - a self-reported confidence is uncalibrated and tends to
     be high exactly when a model is making something up.
+
+    Uses the best calibrated signal available rather than the final ordering
+    score, which since Stage 2 may be on any of three incompatible scales.
     """
+    chunks = result.chunks
     if not chunks:
         return "none"
 
+    top = chunks[0]
+
+    # 1. A trained cross-encoder is the best relevance estimate we have.
+    #    Its output is a logit, so squash it into a probability first. The
+    #    proximity heuristic is NOT trained, so it is excluded here and falls
+    #    through to the signals below.
+    if result.reranker == "cross-encoder" and top.rerank_score is not None:
+        probability = 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, top.rerank_score))))
+        return _band(probability, STRONG_EVIDENCE_RERANK, MODERATE_EVIDENCE_RERANK)
+
+    # 2. Dense cosine, on the band appropriate to the active embedder.
     from app.embeddings.registry import get_embedder
 
     if get_embedder().semantic:
@@ -109,10 +168,14 @@ def _evidence_label(chunks: list[ScoredChunk]) -> str:
     else:
         strong, moderate = STRONG_EVIDENCE_LEXICAL, MODERATE_EVIDENCE_LEXICAL
 
-    top = chunks[0].score
-    if top >= strong:
-        return "strong"
-    if top >= moderate:
+    dense = [c.vector_score for c in chunks if c.vector_score is not None]
+    if dense:
+        return _band(max(dense), strong, moderate)
+
+    # 3. Found by BM25 alone - no dense score to judge it by. An exact term
+    #    match at the top of the lexical list is real evidence, but it is not
+    #    evidence of semantic relevance, so it is never called "strong".
+    if top.lexical_rank == 1:
         return "moderate"
     return "weak"
 
@@ -146,6 +209,30 @@ class RAGEngine:
                 evidence="none",
                 retrieval_ms=retrieval.latency_ms,
                 candidates_considered=retrieval.candidates_considered,
+                strategy=retrieval.strategy,
+                reranker=retrieval.reranker,
+                scored_by=retrieval.scored_by,
+            )
+
+        evidence = _evidence_label(retrieval)
+
+        # Vector search always returns its nearest neighbours, however distant.
+        # On a corpus of any size that means an off-topic question still gets a
+        # full context block, and a model handed plausible-looking text will
+        # generally find something to say about it. Refusing below the
+        # relevance band for the active embedder is what turns "nothing
+        # relevant was retrieved" into an actual refusal.
+        if _below_floor(evidence, settings.answer_min_evidence):
+            return AnswerResult(
+                answer=LOW_EVIDENCE_ANSWER,
+                grounded=True,
+                evidence=evidence,
+                retrieval_ms=retrieval.latency_ms,
+                chunks_retrieved=len(retrieval.chunks),
+                candidates_considered=retrieval.candidates_considered,
+                strategy=retrieval.strategy,
+                reranker=retrieval.reranker,
+                scored_by=retrieval.scored_by,
             )
 
         blocks = build_context_blocks(retrieval.chunks)
@@ -153,8 +240,9 @@ class RAGEngine:
         try:
             response = llm.complete(
                 system=SYSTEM_PROMPT,
-                user=build_user_message(question, history),
+                user=question,
                 context_blocks=blocks,
+                history=history,
             )
         except LLMError as exc:
             logger.error("LLM call failed: %s", exc)
@@ -183,7 +271,7 @@ class RAGEngine:
             answer=answer_text,
             citations=citations,
             grounded=response.grounded and not had_invalid and bool(citations),
-            evidence=_evidence_label(retrieval.chunks),
+            evidence=evidence,
             provider=response.provider,
             model=response.model,
             prompt_tokens=response.prompt_tokens,
@@ -192,6 +280,9 @@ class RAGEngine:
             generation_ms=response.latency_ms,
             chunks_retrieved=len(retrieval.chunks),
             candidates_considered=retrieval.candidates_considered,
+            strategy=retrieval.strategy,
+            reranker=retrieval.reranker,
+            scored_by=retrieval.scored_by,
         )
 
     @staticmethod

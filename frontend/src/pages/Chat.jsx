@@ -83,6 +83,10 @@ function Meta({ meta }) {
       <span style={{ color: evidenceColor[meta.evidence] }}>evidence: {meta.evidence}</span>
       {!meta.grounded && <span style={{ color: 'var(--bad)' }}>ungrounded claims removed</span>}
       <span>{meta.chunks_retrieved} of {meta.candidates_considered} chunks used</span>
+      <span>
+        {meta.strategy === 'hybrid' ? 'hybrid (vector + BM25)' : 'vector'}
+        {meta.reranker && meta.reranker !== 'none' ? ` + ${meta.reranker}` : ''}
+      </span>
       <span>{meta.retrieval_ms}ms retrieval · {meta.generation_ms}ms generation</span>
       <span className="mono">{meta.provider}/{meta.model}</span>
     </div>

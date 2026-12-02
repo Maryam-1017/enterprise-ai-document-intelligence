@@ -4,8 +4,12 @@ Ask questions across an organization's documents and get answers grounded in
 verifiable citations — document, page and the exact passage.
 
 Retrieval-augmented generation over PDF, DOCX, TXT, MD and CSV, with
-multi-tenant isolation, asynchronous ingestion, OCR for scanned pages, and an
-answer path that verifies its own citations.
+hybrid search, reranking, multi-tenant isolation, asynchronous ingestion, OCR
+for scanned pages, and an answer path that verifies its own citations.
+
+Retrieval quality is **measured, not asserted** — see
+[evaluation/README.md](evaluation/README.md) for the numbers, the method, and
+the results that contradicted the design assumptions.
 
 **It runs with no API key, no model download and no Docker.** Clone, install,
 start. The offline fallbacks are clearly labelled as fallbacks, and
@@ -46,9 +50,25 @@ VITE_API_TARGET=http://127.0.0.1:8010 npm run dev
 
 ```bash
 cd backend
-python -m scripts.make_sample_docs    # a 3-page PDF, a DOCX, a CSV and markdown
+python -m scripts.make_sample_docs    # 24 documents incl. deliberate distractors
 python -m scripts.demo                # register, upload, ask 8 questions
 ```
+
+The corpus is built to be hard: two editions of the same handbook with
+different entitlements, and three vendor agreements with identical clause
+structure and different numbers. Retrieving "a monthly fee" is easy;
+retrieving *Harrow's* rather than *Castellan's* is the real task.
+
+### Measure retrieval quality
+
+```bash
+python -m scripts.evaluate                       # all arms, offline stack
+python -m scripts.evaluate --cross-encoder       # include the neural reranker
+```
+
+Scores every retrieval strategy against a 58-question ground-truth set with
+Precision@K, Recall@K, MRR, nDCG and citation metrics, and writes a report to
+`evaluation/results/`.
 
 `scripts/demo.py` prints each answer with its citations and the measured
 retrieval/generation latency, including one deliberately unanswerable question
@@ -62,7 +82,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-81 tests, no network and no API key required.
+159 tests, no network and no API key required.
 
 ---
 
@@ -133,9 +153,11 @@ detection scoped to the organization, async processing with a visible stage
 (`extract` → `chunk` → `embed` → `persist`), retry on failure, and the original
 file downloadable so any citation can be checked.
 
-**Retrieval** — page-aware chunking with sentence-aligned overlap, exact cosine
-search, per-document diversification so one long document cannot monopolise the
-context, and a context budget.
+**Retrieval** — page-aware chunking with sentence-aligned overlap, then a
+three-stage pipeline: dense search and BM25 in parallel, fused by reciprocal
+rank, then reranked for precision, then diversified so one long document cannot
+monopolise the context. Measured on the sample corpus, hybrid lifts MRR from
+0.864 to 0.925 and reranking takes it to 0.981.
 
 **Answers** — every factual claim carries a `[n]` marker linked to a document
 and page. Markers the model invents are stripped and the response is flagged
@@ -160,15 +182,17 @@ backend/
     document_processing/ extractors, OCR, cleaning, chunking, pipeline
     embeddings/          interface, sentence-transformers, hashing fallback
     llm/                 interface, Anthropic, OpenAI, extractive fallback
-    rag/                 vector store, retriever, prompts, answer engine
+    rag/                 vector store, BM25, fusion, retriever, answer engine
+    reranking/           interface, cross-encoder, proximity heuristic
+    evaluation/          question set, metrics, comparison runner
     jobs/                queue interface, thread pool, Celery
     storage/             content-addressed object storage
-  scripts/               sample docs, demo, reindex, enable_pgvector
-  tests/                 81 tests
+  scripts/               sample docs, demo, evaluate, reindex, enable_pgvector
+  tests/                 159 tests
 frontend/src/            React SPA: chat, documents, dashboard
 docs/                    architecture, database design, API reference
 infrastructure/docker/   Dockerfiles, nginx, pgvector init
-evaluation/datasets/     sample corpus
+evaluation/              question set, measured results, methodology
 ```
 
 ## Documentation
@@ -188,22 +212,27 @@ See [.env.example](.env.example). `SECRET_KEY` is required when
 
 ## Scope
 
-This is **Stage 1: a working, tested MVP.** Built and verified end to end:
-authentication, multi-tenancy, upload, extraction, OCR routing, chunking,
-embeddings, vector search, RAG chat, citation verification, analytics.
+**Stage 1 (done)** — authentication, multi-tenancy, upload, extraction, OCR
+routing, chunking, embeddings, vector search, RAG chat, citation verification,
+analytics.
+
+**Stage 2 (done)** — BM25 lexical search, reciprocal-rank and weighted fusion,
+two rerankers, and an evaluation harness measuring Precision@K, Recall@K, MRR,
+nDCG and citation quality across six retrieval configurations.
 
 Deliberately **not** built yet, in planned order:
 
-1. Hybrid search (BM25 + vector) and cross-encoder reranking — the retriever
-   already over-fetches candidates so a reranker can consume them
-2. Query rewriting for conversational follow-ups
-3. An evaluation harness: Precision@K, Recall@K, MRR, nDCG, faithfulness,
-   comparing each retrieval strategy against the others
-4. Document comparison and summarisation
-5. GraphRAG with Neo4j
+1. Query rewriting for conversational follow-ups
+2. Document comparison and summarisation
+3. GraphRAG with Neo4j
+4. An LLM-judged faithfulness metric to replace the structural citation check
 
 GraphRAG is last on purpose. A reliable, measured RAG pipeline is worth more
 than a complicated one that answers unpredictably.
 
-No performance numbers are published here, because none have been measured on a
-real corpus yet. The evaluation harness is what will produce them.
+Every number quoted in this repository was produced by
+`backend/scripts/evaluate.py` on a synthetic 24-document corpus, with the
+limits of that corpus stated in
+[evaluation/README.md](evaluation/README.md#limits-of-this-evaluation). The
+clearest known weakness is refusal: the system answers four of five questions
+its documents cannot support.

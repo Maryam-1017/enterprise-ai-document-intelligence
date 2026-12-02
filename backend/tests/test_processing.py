@@ -115,6 +115,35 @@ class TestChunking:
         chunks = chunk_text("word " * 2000, target_tokens=40, overlap_tokens=0)
         assert len(chunks) > 1
 
+    def test_overlap_never_exceeds_its_budget(self):
+        """Regression: text with no sentence punctuation duplicated whole chunks.
+
+        CSV rows and tables split into one enormous "sentence", so a
+        sentence-only overlap rule carried the entire previous chunk forward -
+        2.5x the source text across the index and five near-identical
+        citations for a single answer.
+        """
+        from app.document_processing.chunking import _overlap_tail
+
+        unpunctuated = "; ".join(f"id: E-10{i:02d}; name: Person {i}" for i in range(40))
+        for budget in (50, 100, 250):
+            assert len(_overlap_tail(unpunctuated, budget)) <= budget
+
+    def test_tabular_text_is_not_massively_duplicated(self):
+        rows = "; ".join(f"id: E-10{i:02d}; name: Person {i}; dept: Eng" for i in range(40))
+        chunks = chunk_text(rows, target_tokens=120, overlap_tokens=30)
+        total = sum(len(c.content) for c in chunks)
+        # Some duplication is the point of overlap; 2x is runaway.
+        assert total < len(rows) * 1.6
+
+    def test_prose_overlap_stays_sentence_aligned(self):
+        from app.document_processing.chunking import _overlap_tail
+
+        prose = "First sentence here. Second sentence here. Third sentence here."
+        tail = _overlap_tail(prose, 40)
+        assert tail.endswith(".")
+        assert not tail.startswith("ence")  # not cut mid-word
+
     def test_empty_input_produces_no_chunks(self):
         assert chunk_text("") == []
         assert chunk_pages([]) == []

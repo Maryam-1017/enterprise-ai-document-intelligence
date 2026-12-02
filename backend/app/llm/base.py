@@ -26,8 +26,23 @@ class LLMProvider(ABC):
     hosted: bool = False
 
     @abstractmethod
-    def complete(self, *, system: str, user: str, context_blocks: list[str]) -> LLMResponse:
-        """Answer `user` using only `context_blocks`."""
+    def complete(
+        self,
+        *,
+        system: str,
+        user: str,
+        context_blocks: list[str],
+        history: list[tuple[str, str]] | None = None,
+    ) -> LLMResponse:
+        """Answer `user` using only `context_blocks`.
+
+        `history` is passed separately rather than concatenated into `user`.
+        A hosted model can tell a prior turn from the current question inside
+        one string; a scorer cannot. Folding them together made the extractive
+        provider rank sentences against every earlier question in the
+        conversation, so asking about leave and then about an employee id
+        returned a leave answer.
+        """
 
     def describe(self) -> dict[str, object]:
         return {"provider": self.name, "model": self.model, "hosted": self.hosted}

@@ -118,7 +118,15 @@ def _blocks_from_pages(pages: list[Page]) -> list[_Block]:
 
 
 def _overlap_tail(text: str, overlap_chars: int) -> str:
-    """Last whole sentences of `text`, up to `overlap_chars`."""
+    """Last whole sentences of `text`, never exceeding `overlap_chars`.
+
+    The character cap is not cosmetic. Text with no sentence punctuation - CSV
+    rows, tables, bullet lists - splits into a single enormous "sentence", and
+    a sentence-only rule would then carry the entire previous chunk forward as
+    overlap. That duplicated whole chunks: 2.5x the source text across the
+    index, five near-identical citations for one answer, and embedding spend
+    on the same content over and over.
+    """
     if overlap_chars <= 0 or not text:
         return ""
     sentences = _SENTENCE_END_RE.split(text)
@@ -128,8 +136,15 @@ def _overlap_tail(text: str, overlap_chars: int) -> str:
         sentence = sentence.strip()
         if not sentence:
             continue
-        if size + len(sentence) > overlap_chars and tail:
-            break
+        if size + len(sentence) > overlap_chars:
+            if tail:
+                break
+            # One sentence alone exceeds the budget. Take its tail by
+            # characters rather than duplicating the whole chunk, preferring a
+            # word boundary so the carried text stays readable.
+            excerpt = sentence[-overlap_chars:]
+            _, separator, remainder = excerpt.partition(" ")
+            return remainder if separator and remainder else excerpt
         tail.insert(0, sentence)
         size += len(sentence) + 1
     return " ".join(tail)

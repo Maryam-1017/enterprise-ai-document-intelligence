@@ -22,13 +22,16 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "evaluation" / "datasets" / "sample_documents"
 
+# Chosen to exercise the distractors in the corpus: two handbook editions and
+# three near-identical vendor agreements. Getting "a monthly fee" is easy;
+# getting Harrow's rather than Castellan's is the actual test.
 QUESTIONS = [
-    "How many days of paid annual leave do permanent employees get?",
-    "How many unused leave days can be carried over to the next year?",
-    "What is the notice period after probation?",
-    "What is the penalty for early termination of a fixed-term contract?",
+    "Under the 2026 handbook, how many days of paid annual leave do employees get?",
+    "How many days of annual leave did the 2025 edition allow?",
     "What is the monthly fee in the Harrow Logistics agreement?",
-    "Which employees are on fixed-term contracts?",
+    "What does Castellan Freight charge per month?",
+    "What delivery success rate must Pellworth Haulage maintain?",
+    "What is employee E-1004's role?",
     "How quickly must security incidents be reported?",
     "What is the share price of Apple today?",  # deliberately unanswerable
 ]
@@ -64,6 +67,9 @@ def main() -> int:
     print("=" * 78)
     print(f"  embeddings  : {capabilities['embeddings']}")
     print(f"  llm         : {capabilities['llm']}")
+    print(f"  reranker    : {capabilities.get('reranker')}")
+    print(f"  retrieval   : {capabilities.get('retrieval_strategy')} "
+          f"+ {capabilities.get('fusion_strategy')} fusion")
     print(f"  vector store: {capabilities['vector_store']}")
     print(f"  database    : {capabilities['database']}")
     for warning in capabilities["warnings"]:

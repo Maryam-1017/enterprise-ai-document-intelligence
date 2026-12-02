@@ -31,9 +31,16 @@ class AnthropicProvider(LLMProvider):
         self._client = anthropic.Anthropic(api_key=api_key)
         self.model = model
 
-    def complete(self, *, system: str, user: str, context_blocks: list[str]) -> LLMResponse:
+    def complete(
+        self,
+        *,
+        system: str,
+        user: str,
+        context_blocks: list[str],
+        history: list[tuple[str, str]] | None = None,
+    ) -> LLMResponse:
         started = time.perf_counter()
-        content = _compose_user_message(user, context_blocks)
+        content = _compose_user_message(user, context_blocks, history)
         try:
             message = self._client.messages.create(
                 model=self.model,
@@ -72,9 +79,16 @@ class OpenAIProvider(LLMProvider):
         self._client = OpenAI(api_key=api_key)
         self.model = model
 
-    def complete(self, *, system: str, user: str, context_blocks: list[str]) -> LLMResponse:
+    def complete(
+        self,
+        *,
+        system: str,
+        user: str,
+        context_blocks: list[str],
+        history: list[tuple[str, str]] | None = None,
+    ) -> LLMResponse:
         started = time.perf_counter()
-        content = _compose_user_message(user, context_blocks)
+        content = _compose_user_message(user, context_blocks, history)
         try:
             completion = self._client.chat.completions.create(
                 model=self.model,

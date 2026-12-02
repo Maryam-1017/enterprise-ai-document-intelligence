@@ -19,6 +19,13 @@ Three mechanisms carry most of that weight:
    label is derived from retrieval scores. A model asked how confident it is
    will say "very" exactly when it is making something up.
 
+   Since the pipeline gained fusion and reranking, the final ordering score can
+   be a cosine similarity, an RRF score of roughly 1/60 per list, or an
+   unbounded cross-encoder logit — three incompatible scales. The label is
+   therefore computed from the best *calibrated* signal available, in order:
+   cross-encoder relevance squashed through a sigmoid, then dense cosine on
+   bands specific to the active embedder, then lexical rank.
+
 ## Layers
 
 ```
@@ -46,6 +53,66 @@ Three mechanisms carry most of that weight:
 └──────────────────────────────────────────────────────────────┘
 ```
 
+## Retrieval: three stages
+
+```
+recall                    precision
+  dense (MiniLM)  ─┐
+                   ├─ RRF fusion ─ rerank ─ diversify ─ context budget
+  BM25            ─┘
+```
+
+**Why two retrievers.** They fail in opposite directions, and the measured
+numbers show it cleanly. On the sample corpus a dense encoder scores MRR 0.964
+on paraphrased questions and 0.833 on questions that turn on an exact token;
+BM25 is close to the mirror image at 0.964 and 0.859. Ask for invoice `INV-2024-0871`
+or the *Harrow* contract rather than the *Castellan* one, and a bi-encoder
+happily returns semantically similar text containing neither. Fused and reranked, the pipeline
+reaches 1.000 / 0.923.
+
+**Why rank fusion rather than score fusion.** Cosine similarity is bounded in
+[-1, 1]; BM25 is unbounded and its scale moves with corpus size and term
+rarity. Adding them, or min-max normalising per query, makes the weighting
+depend on how many results came back and how extreme the best one was.
+Reciprocal Rank Fusion throws the scores away and keeps only ranks:
+
+    RRF(d) = Σ 1 / (k + rank_i(d)),  k = 60
+
+Ranks are comparable across any scoring scheme, and there is no per-query
+normalisation to destabilise. Weighted score fusion ships too, as the
+comparison arm — "RRF beats score fusion" is a claim worth testing rather than
+assuming, and on this corpus RRF actually lost when nothing reranked after it
+(0.925 vs 0.962). Once a reranker runs the two are indistinguishable, both at
+0.962, because the reranker reorders the top-k anyway. RRF stays the default
+because the recommended configuration includes reranking.
+
+**Why rerank last.** Retrieval is a recall problem; ranking is a precision
+problem. A bi-encoder embeds query and chunk separately and never sees them
+together, so it cannot notice that a passage describes the right policy from
+the wrong year. A reranker scores the pair jointly — far too slow for a whole
+corpus, which is exactly why it runs over ~30 candidates instead of ~40,000
+chunks. It is the single largest win in the pipeline: +0.056 MRR and +0.113
+P@1 over hybrid alone.
+
+Two rerankers ship. The cross-encoder ranks best (MRR 0.981, P@1 0.962) but
+costs ~2 s per query on CPU against ~24 ms for the built-in proximity
+heuristic (0.962 / 0.925). `RERANK_PROVIDER=auto` therefore takes the cheap
+option: two seconds on every question is a real product cost, and the better
+ranker is one environment variable away. That is a latency decision, not a
+quality one, and on a GPU it reverses.
+
+Worth knowing how that conclusion was reached, because it changed. An earlier
+run had the cross-encoder losing, and the default was set on that basis. The
+cause turned out to be a chunking bug that filled the index with
+near-identical chunks; fixing it reversed the result. A benchmark measures the
+pipeline you have, not the one you think you have. Full numbers, caveats and
+the post-mortem: `evaluation/README.md`.
+
+**Lexical search ignores `embedding_model` on purpose.** Chunks embedded by a
+superseded model are invisible to dense search until a re-index, but stay
+findable by BM25, so hybrid degrades far more gracefully across a model change
+than vector alone.
+
 ## Request path: a question becomes an answer
 
 1. `POST /api/v1/chat/ask`. `get_current_user` decodes the JWT and re-reads the
@@ -54,11 +121,14 @@ Three mechanisms carry most of that weight:
    tenant's documents.
 2. If the request names `document_ids`, they are checked against this
    organization. A filter can only ever narrow the search, never widen it.
-3. `Retriever.retrieve` embeds the question and asks the vector store for
-   `max(candidate_k, top_k * 3)` candidates. The SQL filters on
-   `organization_id`, `status = READY`, and the active `embedding_model`.
-4. Candidates below `retrieval_min_score` are dropped. The remainder is
-   diversified — at most three chunks per document — then truncated to fit
+3. `Retriever.retrieve` runs dense search and, when the strategy is `hybrid`,
+   BM25, each for `max(candidate_k, top_k * 3)` candidates. Both filter on
+   `organization_id` and `status = READY` in SQL; dense search additionally
+   filters on the active `embedding_model`.
+4. Dense candidates below `retrieval_min_score` are dropped — that floor is
+   applied before fusion, because an unbounded BM25 score would mean something
+   different at every corpus size. The two lists are fused by rank, reranked,
+   diversified to at most three chunks per document, then truncated to fit
    `MAX_CONTEXT_CHARS`.
 5. The chunks are rendered as numbered context blocks and sent to the LLM with
    the grounding rules from `app/rag/prompts.py`.
@@ -211,15 +281,16 @@ backend. This is flagged in `frontend/src/lib/api.js` rather than hidden.
 
 This is Stage 1 of the plan. Not yet built:
 
-- **Hybrid search (BM25 + vector)** and **cross-encoder reranking**. The
-  retriever over-fetches candidates specifically so a reranker can consume them.
-- **Query rewriting** for conversational follow-ups.
+- **Query rewriting** for conversational follow-ups. The history is already
+  threaded into the prompt, but the *retrieval* query is still the raw
+  question, so "what about the 2025 edition?" retrieves poorly on its own.
 - **GraphRAG / Neo4j.** Deliberately last. A reliable, measured RAG pipeline is
   worth more than a complicated one that answers unpredictably.
-- **Evaluation harness** (Precision@K, Recall@K, MRR, nDCG, faithfulness).
-  `evaluation/` holds the sample corpus that will feed it.
 - **Document comparison, summarisation, admin user management.**
-
-The retriever is the extension point for most of that: scoring is isolated
-behind one object, so hybrid search and reranking are added steps rather than a
-rewrite of the engine or the API.
+- **An LLM-judged faithfulness metric.** The harness currently checks citation
+  *structure* — that a citation points at a document the ground truth marks
+  relevant. It cannot catch a claim that is subtly wrong while citing the right
+  document.
+- **Refusal on unanswerable questions**, which the harness measures at 0.200
+  and which is the clearest known weakness. See `evaluation/README.md` for why
+  the obvious fix (gating on evidence strength) was measured and rejected.

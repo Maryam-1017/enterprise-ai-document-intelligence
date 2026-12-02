@@ -125,6 +125,9 @@ class AnswerMeta(BaseModel):
     provider: str
     model: str
     evidence: str
+    strategy: str = "vector"
+    reranker: str = "none"
+    scored_by: str = "vector"
     grounded: bool
     chunks_retrieved: int
     candidates_considered: int
@@ -171,6 +174,9 @@ class CapabilityReport(BaseModel):
     embeddings: dict
     llm: dict
     ocr: dict
+    reranker: dict = Field(default_factory=dict)
+    retrieval_strategy: str = "vector"
+    fusion_strategy: str = ""
     vector_store: str
     database: str
     job_backend: str

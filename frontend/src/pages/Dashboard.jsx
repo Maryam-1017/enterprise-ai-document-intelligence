@@ -20,7 +20,7 @@ function Metric({ value, label }) {
  */
 function Capabilities({ capabilities }) {
   if (!capabilities) return null
-  const { embeddings, llm, ocr } = capabilities
+  const { embeddings, llm, ocr, reranker } = capabilities
   return (
     <Card title="Active AI stack">
       <div className="cap-grid">
@@ -43,6 +43,30 @@ function Capabilities({ capabilities }) {
             {ocr.available ? `Tesseract ${ocr.version}` : 'Unavailable'}
           </div>
           <div className="faint">{ocr.available ? 'scanned pages readable' : ocr.reason}</div>
+        </div>
+        <div className="metric">
+          <div className="metric__label">Retrieval</div>
+          <div style={{ fontWeight: 600, marginTop: 4 }}>
+            {capabilities.retrieval_strategy === 'hybrid' ? 'Hybrid' : 'Vector only'}
+          </div>
+          <div className="faint">
+            {capabilities.retrieval_strategy === 'hybrid'
+              ? `vector + BM25, ${capabilities.fusion_strategy} fusion`
+              : 'dense search only'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="metric__label">Reranker</div>
+          <div style={{ fontWeight: 600, marginTop: 4 }}>
+            {reranker?.model || 'none'}
+          </div>
+          <div className="faint">
+            {reranker?.provider === 'none'
+              ? 'retrieval order used as-is'
+              : reranker?.neural
+                ? 'trained cross-encoder'
+                : 'proximity heuristic'}
+          </div>
         </div>
         <div className="metric">
           <div className="metric__label">Storage</div>

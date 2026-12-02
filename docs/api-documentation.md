@@ -143,6 +143,7 @@ Response:
   "meta": {
     "provider": "anthropic", "model": "claude-sonnet-5-5",
     "evidence": "strong", "grounded": true,
+    "strategy": "hybrid", "reranker": "lexical-proximity", "scored_by": "rerank",
     "chunks_retrieved": 6, "candidates_considered": 40,
     "retrieval_ms": 14, "generation_ms": 1830, "total_ms": 1844,
     "prompt_tokens": 2104, "completion_tokens": 96
@@ -152,10 +153,15 @@ Response:
 
 **Reading `meta`:**
 
-- `evidence` — `strong` / `moderate` / `weak` / `none`, derived from the top
-  retrieval score, not from the model's self-assessment. The bands differ
-  between the semantic and lexical embedders because their score distributions
-  differ.
+- `evidence` — `strong` / `moderate` / `weak` / `none`, derived from measured
+  retrieval scores, not from the model's self-assessment. Since the pipeline
+  may order results by cosine, by an RRF score, or by a cross-encoder logit,
+  the label is computed from the best calibrated signal available rather than
+  from whichever score happened to be last.
+- `strategy` — `vector` or `hybrid`.
+- `reranker` — which reranker ran, or `none`.
+- `scored_by` — which stage produced the final ordering: `vector`, `fusion`
+  or `rerank`.
 - `grounded` — `false` means the model cited a source that was never retrieved.
   The invalid marker is stripped from `answer` before it is returned, and the
   flag records that it happened.
@@ -186,6 +192,9 @@ be taken on trust.
                   "dimension": 384, "semantic": false },
   "llm": { "provider": "extractive", "model": "builtin-extractive-v1", "hosted": false },
   "ocr": { "available": false, "reason": "pytesseract is not installed", "hint": "..." },
+  "reranker": { "provider": "lexical-proximity", "model": "builtin-proximity-v1", "neural": false },
+  "retrieval_strategy": "hybrid",
+  "fusion_strategy": "rrf",
   "vector_store": "sql-blob",
   "database": "sqlite",
   "job_backend": "in-process",

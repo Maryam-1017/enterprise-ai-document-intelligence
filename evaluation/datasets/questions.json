@@ -1,0 +1,437 @@
+{
+  "name": "northwind-sample-v2",
+  "corpus": "sample_documents",
+  "notes": [
+    "Ground truth for the generated sample corpus (backend/scripts/make_sample_docs.py).",
+    "A retrieved chunk counts as relevant when its document is in expected_documents AND, where expected_pages is set, its page span overlaps one of them. expected_pages is only set for the PDFs, which have real pagination; DOCX, CSV and Markdown files are paginated synthetically, so relevance for those is judged at document level.",
+    "The corpus contains deliberate near-duplicate distractors: two editions of the handbook with different entitlements, and three vendor agreements with identical clause structure and different numbers. Most questions therefore name the edition or supplier, and the task is discrimination rather than topic matching.",
+    "Families: 'lexical' turns on an exact token (an employee id, a percentage, a supplier name) and is where BM25 should earn its place. 'semantic' paraphrases the source wording and is where a dense encoder should. 'mixed' needs both. Reporting only one family would make hybrid search look better or worse than it really is."
+  ],
+  "questions": [
+    {
+      "id": "h01",
+      "question": "Under the 2026 handbook, how many days of paid annual leave do permanent employees get?",
+      "family": "mixed",
+      "expected_documents": ["employee-handbook-2026"],
+      "expected_pages": [2],
+      "answer_contains": ["25"]
+    },
+    {
+      "id": "h02",
+      "question": "How many days of annual leave did the 2025 edition of the handbook allow?",
+      "family": "mixed",
+      "expected_documents": ["employee-handbook-2025"],
+      "expected_pages": [2],
+      "answer_contains": ["22"]
+    },
+    {
+      "id": "h03",
+      "question": "In the 2026 handbook, how many unused leave days can be carried into the next year?",
+      "family": "mixed",
+      "expected_documents": ["employee-handbook-2026"],
+      "expected_pages": [2],
+      "answer_contains": ["5"]
+    },
+    {
+      "id": "h04",
+      "question": "What notice must directors give under the 2026 handbook?",
+      "family": "mixed",
+      "expected_documents": ["employee-handbook-2026"],
+      "expected_pages": [3],
+      "answer_contains": ["90"]
+    },
+    {
+      "id": "h05",
+      "question": "What notice period applied to directors in the 2025 handbook?",
+      "family": "mixed",
+      "expected_documents": ["employee-handbook-2025"],
+      "expected_pages": [3],
+      "answer_contains": ["60"]
+    },
+    {
+      "id": "h06",
+      "question": "Under the 2026 terms, what is the notice period for staff below director level after probation?",
+      "family": "semantic",
+      "expected_documents": ["employee-handbook-2026"],
+      "expected_pages": [3],
+      "answer_contains": ["30"]
+    },
+    {
+      "id": "h07",
+      "question": "What are the standard working hours in the 2026 handbook?",
+      "family": "mixed",
+      "expected_documents": ["employee-handbook-2026"],
+      "expected_pages": [1],
+      "answer_contains": ["09:00"]
+    },
+    {
+      "id": "h08",
+      "question": "How long was the standard working week under the 2025 handbook?",
+      "family": "lexical",
+      "expected_documents": ["employee-handbook-2025"],
+      "expected_pages": [1],
+      "answer_contains": ["40"]
+    },
+    {
+      "id": "h09",
+      "question": "How many days of paid sick leave does the 2026 handbook give?",
+      "family": "mixed",
+      "expected_documents": ["employee-handbook-2026"],
+      "expected_pages": [2],
+      "answer_contains": ["10"]
+    },
+    {
+      "id": "h10",
+      "question": "When is a medical certificate required for sickness absence?",
+      "family": "semantic",
+      "expected_documents": ["employee-handbook-2026", "employee-handbook-2025"],
+      "expected_pages": [2],
+      "answer_contains": ["3"]
+    },
+    {
+      "id": "h11",
+      "question": "Above what amount do I need a receipt for expenses under the 2026 handbook?",
+      "family": "semantic",
+      "expected_documents": ["employee-handbook-2026"],
+      "expected_pages": [3],
+      "answer_contains": ["50"]
+    },
+    {
+      "id": "h12",
+      "question": "What is the penalty for an employee ending a fixed-term contract early?",
+      "family": "semantic",
+      "expected_documents": ["employee-handbook-2026", "employee-handbook-2025"],
+      "expected_pages": [3],
+      "answer_contains": ["one month"]
+    },
+    {
+      "id": "h13",
+      "question": "Between what times can employees request a flexible start?",
+      "family": "semantic",
+      "expected_documents": ["employee-handbook-2026", "employee-handbook-2025"],
+      "expected_pages": [1],
+      "answer_contains": ["08:00"]
+    },
+    {
+      "id": "h14",
+      "question": "How much notice is needed for leave during the December closing period?",
+      "family": "mixed",
+      "expected_documents": ["employee-handbook-2026", "employee-handbook-2025"],
+      "expected_pages": [2],
+      "answer_contains": ["30"]
+    },
+
+    {
+      "id": "v01",
+      "question": "What is the monthly fee under the Harrow Logistics agreement?",
+      "family": "lexical",
+      "expected_documents": ["vendor-agreement-harrow"],
+      "answer_contains": ["18,500"]
+    },
+    {
+      "id": "v02",
+      "question": "What does Castellan Freight charge per month?",
+      "family": "lexical",
+      "expected_documents": ["vendor-agreement-castellan"],
+      "answer_contains": ["22,750"]
+    },
+    {
+      "id": "v03",
+      "question": "What is the monthly fee for Pellworth Haulage?",
+      "family": "lexical",
+      "expected_documents": ["vendor-agreement-pellworth"],
+      "answer_contains": ["9,400"]
+    },
+    {
+      "id": "v04",
+      "question": "What delivery success rate must Castellan Freight maintain?",
+      "family": "lexical",
+      "expected_documents": ["vendor-agreement-castellan"],
+      "answer_contains": ["99.2"]
+    },
+    {
+      "id": "v05",
+      "question": "What is the agreed service level for Harrow Logistics?",
+      "family": "mixed",
+      "expected_documents": ["vendor-agreement-harrow"],
+      "answer_contains": ["98.5"]
+    },
+    {
+      "id": "v06",
+      "question": "How many days do we have to pay a Pellworth Haulage invoice?",
+      "family": "mixed",
+      "expected_documents": ["vendor-agreement-pellworth"],
+      "answer_contains": ["60"]
+    },
+    {
+      "id": "v07",
+      "question": "How much notice is needed to terminate the Castellan contract for convenience?",
+      "family": "mixed",
+      "expected_documents": ["vendor-agreement-castellan"],
+      "answer_contains": ["60"]
+    },
+    {
+      "id": "v08",
+      "question": "What service credit applies if Pellworth misses its service level twice in a row?",
+      "family": "mixed",
+      "expected_documents": ["vendor-agreement-pellworth"],
+      "answer_contains": ["5"]
+    },
+    {
+      "id": "v09",
+      "question": "How long is the initial term of the Castellan Freight agreement?",
+      "family": "mixed",
+      "expected_documents": ["vendor-agreement-castellan"],
+      "answer_contains": ["36"]
+    },
+    {
+      "id": "v10",
+      "question": "What is the cap on Harrow Logistics' liability?",
+      "family": "mixed",
+      "expected_documents": ["vendor-agreement-harrow"],
+      "answer_contains": ["12"]
+    },
+    {
+      "id": "v11",
+      "question": "What does it cost to end the Harrow contract before month 12?",
+      "family": "mixed",
+      "expected_documents": ["vendor-agreement-harrow"],
+      "answer_contains": ["three"]
+    },
+    {
+      "id": "v12",
+      "question": "When does the Pellworth Haulage agreement commence?",
+      "family": "mixed",
+      "expected_documents": ["vendor-agreement-pellworth"],
+      "answer_contains": ["1 February 2026"]
+    },
+
+    {
+      "id": "p01",
+      "question": "How quickly must a suspected security incident be reported?",
+      "family": "semantic",
+      "expected_documents": ["security-policy"],
+      "answer_contains": ["24"]
+    },
+    {
+      "id": "p02",
+      "question": "How often is system access reviewed?",
+      "family": "semantic",
+      "expected_documents": ["security-policy"],
+      "answer_contains": ["90"]
+    },
+    {
+      "id": "p03",
+      "question": "Who must approve sharing a confidential document outside the company?",
+      "family": "semantic",
+      "expected_documents": ["security-policy"],
+      "answer_contains": ["Legal"]
+    },
+    {
+      "id": "p04",
+      "question": "What are the four data classification levels?",
+      "family": "mixed",
+      "expected_documents": ["security-policy"],
+      "answer_contains": ["Restricted"]
+    },
+    {
+      "id": "p05",
+      "question": "How long are financial records retained?",
+      "family": "mixed",
+      "expected_documents": ["data-retention-policy"],
+      "answer_contains": ["10"]
+    },
+    {
+      "id": "p06",
+      "question": "How long do we keep employee records after someone leaves?",
+      "family": "semantic",
+      "expected_documents": ["data-retention-policy"],
+      "answer_contains": ["7"]
+    },
+    {
+      "id": "p07",
+      "question": "How long are supplier contracts kept after they expire?",
+      "family": "mixed",
+      "expected_documents": ["data-retention-policy"],
+      "answer_contains": ["6"]
+    },
+    {
+      "id": "p08",
+      "question": "What is the nightly accommodation cap in major cities?",
+      "family": "mixed",
+      "expected_documents": ["travel-policy"],
+      "answer_contains": ["180"]
+    },
+    {
+      "id": "p09",
+      "question": "What is the daily meal allowance for international travel?",
+      "family": "mixed",
+      "expected_documents": ["travel-policy"],
+      "answer_contains": ["55"]
+    },
+    {
+      "id": "p10",
+      "question": "When can I fly business class?",
+      "family": "semantic",
+      "expected_documents": ["travel-policy"],
+      "answer_contains": ["6"]
+    },
+    {
+      "id": "p11",
+      "question": "How long must a company password be?",
+      "family": "semantic",
+      "expected_documents": ["it-acceptable-use"],
+      "answer_contains": ["14"]
+    },
+    {
+      "id": "p12",
+      "question": "Can I use public Wi-Fi for work?",
+      "family": "semantic",
+      "expected_documents": ["it-acceptable-use"],
+      "answer_contains": ["VPN"]
+    },
+    {
+      "id": "p13",
+      "question": "How quickly does IT review a software installation request?",
+      "family": "mixed",
+      "expected_documents": ["it-acceptable-use"],
+      "answer_contains": ["2"]
+    },
+    {
+      "id": "p14",
+      "question": "When do probation reviews take place for new starters?",
+      "family": "mixed",
+      "expected_documents": ["onboarding-guide"],
+      "answer_contains": ["month 3"]
+    },
+    {
+      "id": "p15",
+      "question": "How long before a start date does IT provision the laptop?",
+      "family": "mixed",
+      "expected_documents": ["onboarding-guide"],
+      "answer_contains": ["3"]
+    },
+    {
+      "id": "p16",
+      "question": "What approval is needed for a purchase of 30,000 euros?",
+      "family": "semantic",
+      "expected_documents": ["procurement-policy"],
+      "answer_contains": ["board"]
+    },
+    {
+      "id": "p17",
+      "question": "What approval does a 10,000 euro purchase need?",
+      "family": "semantic",
+      "expected_documents": ["procurement-policy"],
+      "answer_contains": ["director"]
+    },
+    {
+      "id": "p18",
+      "question": "What are the standard supplier payment terms in the procurement policy?",
+      "family": "mixed",
+      "expected_documents": ["procurement-policy"],
+      "answer_contains": ["45"]
+    },
+
+    {
+      "id": "e01",
+      "question": "Which employees are on fixed-term contracts?",
+      "family": "lexical",
+      "expected_documents": ["headcount"],
+      "answer_contains": ["fixed-term"]
+    },
+    {
+      "id": "e02",
+      "question": "What is employee E-1004's role?",
+      "family": "lexical",
+      "expected_documents": ["headcount"],
+      "answer_contains": ["Operations Analyst"]
+    },
+    {
+      "id": "e03",
+      "question": "What department does Eleanor Voss work in?",
+      "family": "lexical",
+      "expected_documents": ["headcount"],
+      "answer_contains": ["Finance"]
+    },
+    {
+      "id": "e04",
+      "question": "What is Priya Raman's annual salary?",
+      "family": "lexical",
+      "expected_documents": ["headcount"],
+      "answer_contains": ["84000"]
+    },
+    {
+      "id": "e05",
+      "question": "When did Mei Tanaka join?",
+      "family": "lexical",
+      "expected_documents": ["headcount"],
+      "answer_contains": ["2023-08-21"]
+    },
+    {
+      "id": "e06",
+      "question": "Who is the Operations Director?",
+      "family": "mixed",
+      "expected_documents": ["headcount"],
+      "answer_contains": ["Jonas Virtanen"]
+    },
+
+    {
+      "id": "j01",
+      "question": "Who leads Project Cinder?",
+      "family": "lexical",
+      "expected_documents": ["project-cinder-status", "project-cinder-steering"],
+      "answer_contains": ["Mei Tanaka"]
+    },
+    {
+      "id": "j02",
+      "question": "What is Project Atlas about?",
+      "family": "lexical",
+      "expected_documents": ["project-atlas-status"],
+      "answer_contains": ["warehouse"]
+    },
+    {
+      "id": "j03",
+      "question": "Which department sponsors Project Girona?",
+      "family": "lexical",
+      "expected_documents": ["project-girona-status"],
+      "answer_contains": ["Operations"]
+    },
+
+    {
+      "id": "u01",
+      "question": "What is the current share price of Apple?",
+      "family": "unanswerable",
+      "expected_documents": [],
+      "unanswerable": true
+    },
+    {
+      "id": "u02",
+      "question": "What is our policy on working from another country for a month?",
+      "family": "unanswerable",
+      "expected_documents": [],
+      "unanswerable": true
+    },
+    {
+      "id": "u03",
+      "question": "How many parking spaces does the office have?",
+      "family": "unanswerable",
+      "expected_documents": [],
+      "unanswerable": true
+    },
+    {
+      "id": "u04",
+      "question": "What is the company's revenue forecast for 2030?",
+      "family": "unanswerable",
+      "expected_documents": [],
+      "unanswerable": true
+    },
+    {
+      "id": "u05",
+      "question": "Who won the Project Beacon innovation award?",
+      "family": "unanswerable",
+      "expected_documents": [],
+      "unanswerable": true
+    }
+  ]
+}

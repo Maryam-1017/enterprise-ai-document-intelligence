@@ -46,6 +46,22 @@ class ScoredChunk:
     score: float
     chunk_index: int = 0
 
+    # Per-signal scores, kept alongside the final `score` so a ranking can be
+    # explained after the fact. Each stage fills in its own and leaves the
+    # others at None, so "why did this chunk win?" is answerable from the
+    # result itself rather than by re-running the pipeline with logging on.
+    #
+    # `score` always holds whatever the LAST stage produced, because that is
+    # what downstream ordering and the evidence label read.
+    vector_score: float | None = None
+    lexical_score: float | None = None
+    fused_score: float | None = None
+    rerank_score: float | None = None
+
+    # 1-based positions before fusion, for debugging and evaluation.
+    vector_rank: int | None = None
+    lexical_rank: int | None = None
+
 
 class VectorStore(ABC):
     @abstractmethod
@@ -141,6 +157,7 @@ class SqlVectorStore(VectorStore):
                 section=usable[i].section,
                 chunk_index=usable[i].chunk_index,
                 score=float(scores[i]),
+                vector_score=float(scores[i]),
             )
             for i in top_indices
         ]
@@ -205,6 +222,7 @@ class PgVectorStore(VectorStore):
                 section=r.section,
                 chunk_index=r.chunk_index,
                 score=float(r.score),
+                vector_score=float(r.score),
             )
             for r in rows
         ]

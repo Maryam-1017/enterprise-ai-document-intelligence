@@ -298,3 +298,66 @@ class TestCitationVerification:
         cleaned, _, _ = RAGEngine._verify_markers("Fact one [1]. Fact two [8].", valid_count=2)
         assert "[1]" in cleaned
         assert "[8]" not in cleaned
+
+
+class TestConversationHistoryIsolation:
+    """Regression: chat history used to contaminate retrieval-time scoring.
+
+    `build_user_message` concatenated prior turns into the question string, so
+    the extractive provider scored candidate sentences against every earlier
+    question in the conversation. Asking about leave and then about an
+    employee id returned a leave answer. History is now a separate parameter
+    that scoring providers ignore.
+    """
+
+    HEADCOUNT = (
+        "employee_id | name | department | role\n\n"
+        "employee_id: E-1004; name: Tomas Berg; department: Logistics; role: Operations Analyst\n\n"
+        "employee_id: E-1005; name: Sofia Marchetti; department: Legal; role: Legal Counsel"
+    )
+
+    def test_earlier_turns_do_not_hijack_a_later_answer(self, client, register, upload_text):
+        auth = register()
+        upload_text(auth, "leave.txt", LEAVE_POLICY)
+        upload_text(auth, "headcount.txt", self.HEADCOUNT)
+
+        first = client.post(
+            "/api/v1/chat/ask",
+            headers=auth["headers"],
+            json={"question": "How many days of paid annual leave are employees entitled to?"},
+        ).json()
+        conversation_id = first["conversation_id"]
+
+        second = client.post(
+            "/api/v1/chat/ask",
+            headers=auth["headers"],
+            json={"question": "What is employee E-1004's role?", "conversation_id": conversation_id},
+        ).json()
+
+        assert "Operations Analyst" in second["answer"], second["answer"]
+        assert any(c["document_title"].startswith("headcount") for c in second["citations"])
+
+    def test_same_question_answers_the_same_with_or_without_history(
+        self, client, register, upload_text
+    ):
+        auth = register()
+        upload_text(auth, "leave.txt", LEAVE_POLICY)
+        upload_text(auth, "headcount.txt", self.HEADCOUNT)
+        question = "What is employee E-1004's role?"
+
+        standalone = client.post(
+            "/api/v1/chat/ask", headers=auth["headers"], json={"question": question}
+        ).json()
+
+        primed = client.post(
+            "/api/v1/chat/ask",
+            headers=auth["headers"],
+            json={"question": "Tell me about sick leave and annual leave policy"},
+        ).json()
+        follow_up = client.post(
+            "/api/v1/chat/ask",
+            headers=auth["headers"],
+            json={"question": question, "conversation_id": primed["conversation_id"]},
+        ).json()
+
+        assert standalone["answer"] == follow_up["answer"]

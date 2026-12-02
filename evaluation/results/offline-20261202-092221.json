@@ -1,0 +1,2451 @@
+{
+  "generated_at": "2026-12-02T09:22:21.137030+00:00",
+  "question_set": "northwind-sample-v2",
+  "questions_answerable": 53,
+  "questions_unanswerable": 5,
+  "corpus_chunks": 32,
+  "embeddings": {
+    "provider": "hashing",
+    "model": "builtin-hashing-tfidf",
+    "dimension": 384,
+    "semantic": false
+  },
+  "llm": {
+    "provider": "extractive",
+    "model": "builtin-extractive-v1",
+    "hosted": false
+  },
+  "arms": [
+    {
+      "key": "vector",
+      "label": "Vector only",
+      "description": "Dense search alone. The Stage 1 baseline.",
+      "retrieval": {
+        "P@1": 0.660377358490566,
+        "P@3": 0.358490566037736,
+        "P@5": 0.2566037735849055,
+        "R@5": 0.828301886792453,
+        "R@10": 0.9075471698113208,
+        "MRR": 0.763611859838275,
+        "nDCG@5": 0.7389725928726562,
+        "nDCG@10": 0.7708009072821532,
+        "Hit@3": 0.8113207547169812
+      },
+      "retrieval_by_family": {
+        "mixed": {
+          "P@1": 0.6923076923076923,
+          "P@3": 0.3205128205128204,
+          "P@5": 0.22307692307692314,
+          "R@5": 0.7923076923076924,
+          "R@10": 0.8884615384615385,
+          "MRR": 0.7706043956043955,
+          "nDCG@5": 0.7279872295748138,
+          "nDCG@10": 0.760727320476592,
+          "Hit@3": 0.8076923076923077
+        },
+        "semantic": {
+          "P@1": 0.6428571428571429,
+          "P@3": 0.3571428571428571,
+          "P@5": 0.30000000000000016,
+          "R@5": 1.0,
+          "R@10": 1.0,
+          "MRR": 0.7607142857142858,
+          "nDCG@5": 0.8185258890084123,
+          "nDCG@10": 0.8185258890084123,
+          "Hit@3": 0.7857142857142857
+        },
+        "lexical": {
+          "P@1": 0.6153846153846154,
+          "P@3": 0.43589743589743585,
+          "P@5": 0.27692307692307694,
+          "R@5": 0.7153846153846153,
+          "R@10": 0.8461538461538461,
+          "MRR": 0.7527472527472528,
+          "nDCG@5": 0.6752705390144497,
+          "nDCG@10": 0.7395519467265358,
+          "Hit@3": 0.8461538461538461
+        }
+      },
+      "answer": {
+        "Answered": 1.0,
+        "Correct": 0.7735849056603774,
+        "CitePrec": 0.7798742138364781,
+        "CiteDoc": 0.9622641509433962,
+        "Refused": 0.2
+      },
+      "latency_p50_ms": 0.9521000029053539,
+      "latency_p95_ms": 1.6659999964758754,
+      "per_question": [
+        {
+          "id": "h01",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h02",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h03",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h05",
+          "family": "mixed",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h08",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h11",
+          "family": "semantic",
+          "mrr": 0.2,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "h12",
+          "family": "semantic",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 2,
+          "top_document": "headcount"
+        },
+        {
+          "id": "h13",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "v01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v06",
+          "family": "mixed",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "v07",
+          "family": "mixed",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "v08",
+          "family": "mixed",
+          "mrr": 0.14285714285714285,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "v09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v10",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v11",
+          "family": "mixed",
+          "mrr": 0.0,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "v12",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "p01",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p02",
+          "family": "semantic",
+          "mrr": 0.2,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "project-everest-steering"
+        },
+        {
+          "id": "p03",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p04",
+          "family": "mixed",
+          "mrr": 0.14285714285714285,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "p05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p06",
+          "family": "semantic",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "headcount"
+        },
+        {
+          "id": "p07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p08",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p10",
+          "family": "semantic",
+          "mrr": 0.25,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p11",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p12",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p13",
+          "family": "mixed",
+          "mrr": 0.0,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "p14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p15",
+          "family": "mixed",
+          "mrr": 0.25,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "headcount"
+        },
+        {
+          "id": "p16",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p17",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p18",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "e01",
+          "family": "lexical",
+          "mrr": 0.14285714285714285,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "e02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e05",
+          "family": "lexical",
+          "mrr": 0.14285714285714285,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "e06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "j01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "j02",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "project-atlas-steering"
+        },
+        {
+          "id": "j03",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "headcount"
+        }
+      ]
+    },
+    {
+      "key": "bm25",
+      "label": "BM25 only",
+      "description": "Lexical search alone, for attribution.",
+      "retrieval": {
+        "P@1": 0.9056603773584906,
+        "P@3": 0.440251572327044,
+        "P@5": 0.3018867924528299,
+        "R@5": 0.9471698113207547,
+        "R@10": 0.958490566037736,
+        "MRR": 0.9465408805031448,
+        "nDCG@5": 0.9202856144788285,
+        "nDCG@10": 0.9267168944189159,
+        "Hit@3": 1.0
+      },
+      "retrieval_by_family": {
+        "mixed": {
+          "P@1": 0.9615384615384616,
+          "P@3": 0.4230769230769231,
+          "P@5": 0.27692307692307705,
+          "R@5": 0.9846153846153847,
+          "R@10": 0.9846153846153847,
+          "MRR": 0.9807692307692307,
+          "nDCG@5": 0.9608905682858231,
+          "nDCG@10": 0.9608905682858231,
+          "Hit@3": 1.0
+        },
+        "semantic": {
+          "P@1": 0.9285714285714286,
+          "P@3": 0.4523809523809522,
+          "P@5": 0.30000000000000016,
+          "R@5": 1.0,
+          "R@10": 1.0,
+          "MRR": 0.9642857142857143,
+          "nDCG@5": 0.9736378395408184,
+          "nDCG@10": 0.9736378395408184,
+          "Hit@3": 1.0
+        },
+        "lexical": {
+          "P@1": 0.7692307692307693,
+          "P@3": 0.46153846153846145,
+          "P@5": 0.35384615384615387,
+          "R@5": 0.8153846153846155,
+          "R@10": 0.8615384615384615,
+          "MRR": 0.8589743589743589,
+          "nDCG@5": 0.781619464490389,
+          "nDCG@10": 0.8078392980922836,
+          "Hit@3": 1.0
+        }
+      },
+      "answer": {
+        "Answered": 1.0,
+        "Correct": 0.7735849056603774,
+        "CitePrec": 0.7657232704402518,
+        "CiteDoc": 0.9622641509433962,
+        "Refused": 0.2
+      },
+      "latency_p50_ms": 0.9778000239748508,
+      "latency_p95_ms": 1.644300005864352,
+      "per_question": [
+        {
+          "id": "h01",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h02",
+          "family": "mixed",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h03",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h08",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h11",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h12",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h13",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "v01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v08",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v10",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v11",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v12",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "p01",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p02",
+          "family": "semantic",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p03",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p08",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p11",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p12",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p13",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p15",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p16",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p17",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p18",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "e01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e03",
+          "family": "lexical",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "project-everest-status"
+        },
+        {
+          "id": "e04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e05",
+          "family": "lexical",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "e06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "j01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "project-cinder-status"
+        },
+        {
+          "id": "j02",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "project-atlas-steering"
+        },
+        {
+          "id": "j03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "project-girona-status"
+        }
+      ]
+    },
+    {
+      "key": "hybrid_rrf",
+      "label": "Hybrid (RRF)",
+      "description": "Dense + BM25 fused by reciprocal rank.",
+      "retrieval": {
+        "P@1": 0.7924528301886793,
+        "P@3": 0.3962264150943398,
+        "P@5": 0.29056603773584877,
+        "R@5": 0.9056603773584907,
+        "R@10": 0.9132075471698115,
+        "MRR": 0.8553459119496856,
+        "nDCG@5": 0.8417590266497617,
+        "nDCG@10": 0.8461715682432969,
+        "Hit@3": 0.9245283018867925
+      },
+      "retrieval_by_family": {
+        "mixed": {
+          "P@1": 0.8461538461538461,
+          "P@3": 0.35897435897435886,
+          "P@5": 0.2615384615384616,
+          "R@5": 0.9076923076923078,
+          "R@10": 0.9076923076923078,
+          "MRR": 0.8685897435897437,
+          "nDCG@5": 0.8520277988586606,
+          "nDCG@10": 0.8520277988586606,
+          "Hit@3": 0.8846153846153846
+        },
+        "semantic": {
+          "P@1": 0.7857142857142857,
+          "P@3": 0.4523809523809522,
+          "P@5": 0.30000000000000016,
+          "R@5": 1.0,
+          "R@10": 1.0,
+          "MRR": 0.8690476190476192,
+          "nDCG@5": 0.9066733145440907,
+          "nDCG@10": 0.9066733145440907,
+          "Hit@3": 1.0
+        },
+        "lexical": {
+          "P@1": 0.6923076923076923,
+          "P@3": 0.41025641025641024,
+          "P@5": 0.33846153846153854,
+          "R@5": 0.7999999999999999,
+          "R@10": 0.8307692307692307,
+          "MRR": 0.8141025641025641,
+          "nDCG@5": 0.7513137875765317,
+          "nDCG@10": 0.7693033802270984,
+          "Hit@3": 0.9230769230769231
+        }
+      },
+      "answer": {
+        "Answered": 1.0,
+        "Correct": 0.7735849056603774,
+        "CitePrec": 0.7657232704402518,
+        "CiteDoc": 0.9622641509433962,
+        "Refused": 0.2
+      },
+      "latency_p50_ms": 1.779000012902543,
+      "latency_p95_ms": 2.523000002838671,
+      "per_question": [
+        {
+          "id": "h01",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h02",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h03",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h08",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h11",
+          "family": "semantic",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "h12",
+          "family": "semantic",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 2,
+          "top_document": "headcount"
+        },
+        {
+          "id": "h13",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "v01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v08",
+          "family": "mixed",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "v09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v10",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v11",
+          "family": "mixed",
+          "mrr": 0.0,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "v12",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "p01",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p02",
+          "family": "semantic",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "project-atlas-steering"
+        },
+        {
+          "id": "p03",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p08",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p11",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p12",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p13",
+          "family": "mixed",
+          "mrr": 0.0,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p15",
+          "family": "mixed",
+          "mrr": 0.25,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "headcount"
+        },
+        {
+          "id": "p16",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p17",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p18",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "e01",
+          "family": "lexical",
+          "mrr": 0.25,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "e02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e05",
+          "family": "lexical",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "e06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "j01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "j02",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "project-atlas-steering"
+        },
+        {
+          "id": "j03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "project-girona-status"
+        }
+      ]
+    },
+    {
+      "key": "hybrid_weighted",
+      "label": "Hybrid (weighted)",
+      "description": "Dense + BM25 fused by min-max normalised score.",
+      "retrieval": {
+        "P@1": 0.8679245283018868,
+        "P@3": 0.408805031446541,
+        "P@5": 0.29433962264150915,
+        "R@5": 0.9396226415094342,
+        "R@10": 0.9471698113207547,
+        "MRR": 0.9166666666666667,
+        "nDCG@5": 0.8948173974815659,
+        "nDCG@10": 0.8988548741746701,
+        "Hit@3": 0.9433962264150944
+      },
+      "retrieval_by_family": {
+        "mixed": {
+          "P@1": 0.9230769230769231,
+          "P@3": 0.3846153846153845,
+          "P@5": 0.27692307692307705,
+          "R@5": 0.9846153846153847,
+          "R@10": 0.9846153846153847,
+          "MRR": 0.9519230769230769,
+          "nDCG@5": 0.9334790070970915,
+          "nDCG@10": 0.9334790070970915,
+          "Hit@3": 0.9615384615384616
+        },
+        "semantic": {
+          "P@1": 0.9285714285714286,
+          "P@3": 0.4523809523809522,
+          "P@5": 0.30000000000000016,
+          "R@5": 1.0,
+          "R@10": 1.0,
+          "MRR": 0.9523809523809524,
+          "nDCG@5": 0.9642857142857143,
+          "nDCG@10": 0.9642857142857143,
+          "Hit@3": 1.0
+        },
+        "lexical": {
+          "P@1": 0.6923076923076923,
+          "P@3": 0.41025641025641024,
+          "P@5": 0.3230769230769231,
+          "R@5": 0.7846153846153846,
+          "R@10": 0.8153846153846154,
+          "MRR": 0.8076923076923077,
+          "nDCG@5": 0.7426821447691238,
+          "nDCG@10": 0.7591426266717796,
+          "Hit@3": 0.8461538461538461
+        }
+      },
+      "answer": {
+        "Answered": 1.0,
+        "Correct": 0.7735849056603774,
+        "CitePrec": 0.7845911949685537,
+        "CiteDoc": 1.0,
+        "Refused": 0.2
+      },
+      "latency_p50_ms": 5.780500010587275,
+      "latency_p95_ms": 8.361199987120926,
+      "per_question": [
+        {
+          "id": "h01",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h02",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h03",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h08",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h11",
+          "family": "semantic",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "h12",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h13",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "v01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v08",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v10",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v11",
+          "family": "mixed",
+          "mrr": 0.25,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "v12",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "p01",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p02",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p03",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p08",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p11",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p12",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p13",
+          "family": "mixed",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "p14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p15",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p16",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p17",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p18",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "e01",
+          "family": "lexical",
+          "mrr": 0.25,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "e02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e05",
+          "family": "lexical",
+          "mrr": 0.25,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "e06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "j01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "project-cinder-status"
+        },
+        {
+          "id": "j02",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "project-atlas-steering"
+        },
+        {
+          "id": "j03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "project-girona-status"
+        }
+      ]
+    },
+    {
+      "key": "hybrid_lexrerank",
+      "label": "Hybrid + proximity rerank",
+      "description": "RRF then the built-in proximity heuristic.",
+      "retrieval": {
+        "P@1": 0.9056603773584906,
+        "P@3": 0.4465408805031446,
+        "P@5": 0.2981132075471695,
+        "R@5": 0.9433962264150945,
+        "R@10": 0.9735849056603773,
+        "MRR": 0.9465408805031448,
+        "nDCG@5": 0.925566408349334,
+        "nDCG@10": 0.9406868678166899,
+        "Hit@3": 1.0
+      },
+      "retrieval_by_family": {
+        "mixed": {
+          "P@1": 1.0,
+          "P@3": 0.4358974358974359,
+          "P@5": 0.27692307692307705,
+          "R@5": 0.9846153846153847,
+          "R@10": 0.9923076923076923,
+          "MRR": 1.0,
+          "nDCG@5": 0.9743166863701642,
+          "nDCG@10": 0.9780874281329088,
+          "Hit@3": 1.0
+        },
+        "semantic": {
+          "P@1": 1.0,
+          "P@3": 0.4523809523809522,
+          "P@5": 0.30000000000000016,
+          "R@5": 1.0,
+          "R@10": 1.0,
+          "MRR": 1.0,
+          "nDCG@5": 1.0,
+          "nDCG@10": 1.0,
+          "Hit@3": 1.0
+        },
+        "lexical": {
+          "P@1": 0.6153846153846154,
+          "P@3": 0.46153846153846145,
+          "P@5": 0.3384615384615385,
+          "R@5": 0.7999999999999999,
+          "R@10": 0.9076923076923076,
+          "MRR": 0.782051282051282,
+          "nDCG@5": 0.7479065997608022,
+          "nDCG@10": 0.8020100663714573,
+          "Hit@3": 1.0
+        }
+      },
+      "answer": {
+        "Answered": 1.0,
+        "Correct": 0.7735849056603774,
+        "CitePrec": 0.7883647798742139,
+        "CiteDoc": 1.0,
+        "Refused": 0.2
+      },
+      "latency_p50_ms": 8.763299993006513,
+      "latency_p95_ms": 16.015000001061708,
+      "per_question": [
+        {
+          "id": "h01",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h02",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h03",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h08",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "h11",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h12",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h13",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "h14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 4,
+          "top_document": "employee-handbook-2025"
+        },
+        {
+          "id": "v01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v08",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "v09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-castellan"
+        },
+        {
+          "id": "v10",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v11",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-harrow"
+        },
+        {
+          "id": "v12",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "vendor-agreement-pellworth"
+        },
+        {
+          "id": "p01",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p02",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p03",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p04",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "security-policy"
+        },
+        {
+          "id": "p05",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p06",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p07",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "data-retention-policy"
+        },
+        {
+          "id": "p08",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p09",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p10",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "travel-policy"
+        },
+        {
+          "id": "p11",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p12",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p13",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "it-acceptable-use"
+        },
+        {
+          "id": "p14",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p15",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "onboarding-guide"
+        },
+        {
+          "id": "p16",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p17",
+          "family": "semantic",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "p18",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "procurement-policy"
+        },
+        {
+          "id": "e01",
+          "family": "lexical",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "employee-handbook-2026"
+        },
+        {
+          "id": "e02",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e03",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "project-everest-status"
+        },
+        {
+          "id": "e04",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "e05",
+          "family": "lexical",
+          "mrr": 0.3333333333333333,
+          "p_at_1": 0.0,
+          "total_relevant": 5,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "e06",
+          "family": "mixed",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 5,
+          "top_document": "headcount"
+        },
+        {
+          "id": "j01",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 2,
+          "top_document": "project-cinder-steering"
+        },
+        {
+          "id": "j02",
+          "family": "lexical",
+          "mrr": 0.5,
+          "p_at_1": 0.0,
+          "total_relevant": 1,
+          "top_document": "project-atlas-steering"
+        },
+        {
+          "id": "j03",
+          "family": "lexical",
+          "mrr": 1.0,
+          "p_at_1": 1.0,
+          "total_relevant": 1,
+          "top_document": "project-girona-status"
+        }
+      ]
+    }
+  ],
+  "skipped": []
+}

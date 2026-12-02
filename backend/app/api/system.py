@@ -27,6 +27,7 @@ from app.document_processing.ocr import ocr_status
 from app.embeddings.registry import get_embedder
 from app.llm.registry import get_llm
 from app.rag.vector_store import get_vector_store
+from app.reranking.registry import get_reranker
 from app.storage.local import get_storage
 
 settings = get_settings()
@@ -43,6 +44,7 @@ def capabilities(db: DbSession) -> CapabilityReport:
     embedder = get_embedder()
     llm = get_llm()
     ocr = ocr_status()
+    reranker = get_reranker()
     warnings: list[str] = []
 
     if not embedder.semantic:
@@ -63,10 +65,20 @@ def capabilities(db: DbSession) -> CapabilityReport:
     if settings.environment == "production" and not os.getenv("SECRET_KEY"):
         warnings.append("SECRET_KEY is not set from the environment in production.")
 
+    if settings.retrieval_strategy == "hybrid" and not embedder.semantic:
+        warnings.append(
+            "Hybrid search is on but embeddings are the lexical fallback, so both "
+            "signals are lexical. Measured on the sample corpus, BM25 alone ranks "
+            "better than this combination (MRR 0.947 vs 0.855) - see evaluation/README.md."
+        )
+
     return CapabilityReport(
         embeddings=embedder.describe(),
         llm=llm.describe(),
         ocr=ocr,
+        reranker=reranker.describe(),
+        retrieval_strategy=settings.retrieval_strategy,
+        fusion_strategy=settings.fusion_strategy,
         vector_store=getattr(get_vector_store(db), "name", "unknown"),
         database="postgresql" if settings.is_postgres else "sqlite",
         job_backend=os.getenv("JOB_BACKEND", "in-process"),
