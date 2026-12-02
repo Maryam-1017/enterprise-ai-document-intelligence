@@ -10,6 +10,7 @@ python -m scripts.make_sample_docs                                   # build the
 python -m scripts.evaluate --embeddings hashing --tag offline        # no downloads
 python -m scripts.evaluate --embeddings sentence-transformers \
                            --cross-encoder --tag semantic            # real models
+python -m scripts.evaluate --no-conversations                        # single-turn only
 ```
 
 The harness builds a throwaway SQLite database, indexes the corpus once, and
@@ -30,6 +31,8 @@ the numbers is attributable to the arm and not to re-indexing or machine state.
   ground truth names and, for the PDFs, its page span overlaps the expected
   page. The total relevant count comes from scanning the whole corpus, which
   is what makes recall and nDCG honest rather than self-graded.
+- **Conversations**: 8 threads, 24 turns, in `datasets/conversations.json`.
+  Replayed in order with history accumulating as the chat API builds it.
 - **Generation**: the deterministic extractive provider, so answer-quality
   differences come from retrieval rather than from model sampling.
 
@@ -79,6 +82,78 @@ Built-in hashing embedder, no model downloads.
 | Hybrid (RRF) | 0.792 | 0.855 | 0.841 | 0.906 | 0.925 | 2 |
 | Hybrid (weighted) | 0.868 | 0.917 | 0.895 | 0.940 | 0.943 | 1 |
 | **Hybrid + proximity rerank** | **0.906** | **0.947** | **0.926** | 0.943 | 1.000 | 3 |
+
+## Results — multi-turn
+
+8 conversations, 24 turns: 15 self-contained, 4 keyword follow-ups, 5
+referent-only follow-ups. History accumulates exactly as the chat API builds
+it, so this exercises the real code path.
+
+Semantic stack:
+
+| Arm | AnswerStable | CiteStable | SelfMRR | KeywordMRR | ReferentMRR | ResolvedMRR | ReferentGap |
+|---|---|---|---|---|---|---|---|
+| Vector only | 1.000 | 1.000 | 0.867 | 0.333 | 0.235 | 1.000 | 0.765 |
+| BM25 only | 1.000 | 1.000 | 0.933 | 0.786 | 0.433 | 1.000 | 0.567 |
+| Hybrid (RRF) | 1.000 | 1.000 | 0.933 | 0.786 | 0.433 | 1.000 | 0.567 |
+| Hybrid (weighted) | 1.000 | 1.000 | 0.967 | 0.750 | 0.307 | 1.000 | 0.693 |
+| Hybrid + proximity rerank | 1.000 | 1.000 | 0.967 | 0.786 | 0.567 | 1.000 | 0.433 |
+| **Hybrid + cross-encoder** | 1.000 | 1.000 | **1.000** | **0.833** | **0.700** | 1.000 | **0.300** |
+
+Offline stack:
+
+| Arm | AnswerStable | CiteStable | SelfMRR | KeywordMRR | ReferentMRR | ResolvedMRR | ReferentGap |
+|---|---|---|---|---|---|---|---|
+| Vector only | 1.000 | 1.000 | 0.967 | 0.781 | 0.400 | 1.000 | 0.600 |
+| BM25 only | 1.000 | 1.000 | 1.000 | 0.786 | 0.457 | 1.000 | 0.543 |
+| Hybrid (RRF) | 1.000 | 1.000 | 1.000 | 0.786 | 0.457 | 1.000 | 0.543 |
+| Hybrid (weighted) | 1.000 | 1.000 | 1.000 | 0.781 | 0.500 | 1.000 | 0.500 |
+| **Hybrid + proximity rerank** | 1.000 | 1.000 | 0.967 | 0.786 | **0.667** | 1.000 | **0.333** |
+
+How to read these:
+
+- **`AnswerStable` / `CiteStable`** — a self-contained question asked after
+  unrelated turns must give the same answer it gives cold. Below 1.0 means
+  conversation state is leaking into answering.
+- **`KeywordMRR`** — follow-ups that still name something discriminating
+  ("And Castellan Freight?").
+- **`ReferentMRR`** — follow-ups that name nothing ("What service level does
+  it require?"). Every candidate contract contains "service level"; only the
+  pronoun separates them.
+- **`ResolvedMRR`** — the same questions in fully specified form: the ceiling
+  a query rewriter would approach.
+- **`ReferentGap`** — `ResolvedMRR` minus `ReferentMRR`, over the hard cases
+  only. This is the measured cost of not having query rewriting.
+
+## Multi-turn findings
+
+**Stability is 1.000 across every arm, and that is the point.** This arm was
+added specifically because the single-turn set could never have caught the
+history-contamination bug — it asks every question in isolation. The metric is
+not decorative: `tests/test_multiturn.py` injects a provider that lets history
+change its answer and asserts stability drops to 0.0, so the detector is
+itself tested.
+
+**Referent-only follow-ups are where the system is weakest.** Even the best
+configuration loses 0.300 MRR to unresolved pronouns, and plain dense search
+loses 0.765. Since `ResolvedMRR` is a perfect 1.000 everywhere, retrieval
+handles these questions flawlessly once the referent is filled in — the
+failure is entirely in not resolving it. That is a precise, quantified case
+for query rewriting rather than a hunch.
+
+**Better retrieval compensates, but cannot substitute.** The gap narrows from
+0.765 (vector only) to 0.300 (hybrid + cross-encoder) because stronger
+retrieval extracts more from the little the elliptical question gives. It
+never closes, because the missing information is not in the query at all.
+
+**Keyword follow-ups are mostly fine, and would have hidden this.** At
+0.786-0.833 they look acceptable; averaged with the hard cases they would have
+produced a single reassuring number around 0.6 and buried the real finding.
+Splitting the two was the difference between a metric and an alibi.
+
+**Dense search alone is unusually bad at keyword follow-ups** (0.333 against
+BM25's 0.786). "And Castellan Freight?" is almost pure exact-token matching,
+which is precisely the failure mode hybrid search exists to cover.
 
 ## What the numbers actually say
 
@@ -139,7 +214,9 @@ both in answer composition rather than retrieval:
   earlier turn. Asking about leave and then about an employee id returned a
   leave answer. History is now a separate parameter that scoring providers
   ignore. The harness never caught this because it asks each question
-  independently — a gap in the harness, not just in the code.
+  independently — a gap in the harness, not just in the code. That gap is now
+  closed: the multi-turn arm replays real conversations and scores stability,
+  and a test proves the metric fails when contamination is reintroduced.
 - Tabular text has no terminal punctuation, so a whole CSV chunk was treated
   as one enormous sentence and never selected. Splitting on blank lines fixed
   it; splitting on *every* newline made things worse, because PDF extraction
@@ -199,9 +276,18 @@ Stated plainly, because they bound how much the numbers above are worth:
    read as its cost on a GPU.
 5. **No significance testing.** With 53 questions per arm these are point
    estimates without confidence intervals.
+6. **The multi-turn set is smaller still** — 24 turns, of which only 5 are
+   referent-only. `ReferentGap` is the least statistically secure number here
+   and should be read as "large" rather than as a precise quantity.
+7. **Stability uses exact text equality** for `AnswerStable`, which is
+   meaningful for the deterministic extractive provider and too strict for a
+   sampling model. With a hosted LLM, read `CiteStable` instead.
 
 ## Planned
 
+- **Query rewriting**, now the best-evidenced next feature: the measured cost
+  of not having it is 0.300-0.765 MRR on referent-only follow-ups, against a
+  ceiling of 1.000
 - GraphRAG retrieval as a further arm
 - An LLM-judged faithfulness metric to replace the structural proxy
 - Confidence intervals via bootstrap resampling over questions

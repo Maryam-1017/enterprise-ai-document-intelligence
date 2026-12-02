@@ -103,12 +103,26 @@ def _format_table(rows: list[list[str]], headers: list[str]) -> str:
 
 RETRIEVAL_COLUMNS = ["P@1", "P@3", "MRR", "nDCG@5", "nDCG@10", "R@5", "Hit@3"]
 ANSWER_COLUMNS = ["Correct", "CiteDoc", "CitePrec", "Refused"]
+CONVERSATION_COLUMNS = [
+    "AnswerStable",
+    "CiteStable",
+    "SelfMRR",
+    "SelfCorrect",
+    "KeywordMRR",
+    "ReferentMRR",
+    "ResolvedMRR",
+    "ReferentGap",
+]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cross-encoder", action="store_true", help="Include the neural reranker arm.")
     parser.add_argument("--no-answers", action="store_true", help="Retrieval metrics only.")
+    parser.add_argument(
+        "--no-conversations", action="store_true", help="Skip the multi-turn arm."
+    )
+    parser.add_argument("--conversations-file", default="", help="Alternative conversation set.")
     parser.add_argument("--embeddings", default="", help="Override EMBEDDING_PROVIDER.")
     parser.add_argument("--llm", default="mock", help="LLM provider for answer scoring.")
     parser.add_argument("--questions", default="", help="Path to an alternative question set.")
@@ -120,12 +134,16 @@ def main() -> int:
     from app.authentication.service import register_user
     from app.database.session import init_db, session_scope
     from app.embeddings.registry import get_embedder
-    from app.evaluation.dataset import load_questions
+    from app.evaluation.dataset import load_conversations, load_questions
     from app.evaluation.runner import EvaluationRunner, default_arms
     from app.llm.registry import get_llm
 
     init_db()
     question_set = load_questions(args.questions or None)
+
+    conversation_set = None
+    if not args.no_conversations and not args.no_answers:
+        conversation_set = load_conversations(args.conversations_file or None)
 
     embedder = get_embedder()
     llm = get_llm()
@@ -135,6 +153,10 @@ def main() -> int:
     print("=" * 78)
     print(f"  question set : {question_set.name} "
           f"({len(question_set.answerable)} answerable, {len(question_set.unanswerable)} unanswerable)")
+    if conversation_set is not None:
+        print(f"  conversations: {conversation_set.name} "
+              f"({len(conversation_set.conversations)} threads, {conversation_set.turn_count} turns, "
+              f"{conversation_set.followup_turns} elliptical)")
     print(f"  embeddings   : {embedder.model_id} (semantic={embedder.semantic})")
     print(f"  llm          : {llm.model} (hosted={llm.hosted})")
 
@@ -162,6 +184,7 @@ def main() -> int:
             organization_id=organization_id,
             question_set=question_set,
             score_answers=not args.no_answers,
+            conversation_set=conversation_set,
         )
         print(f"  chunks       : {runner.judge.corpus_size}")
         print(f"  arms         : {len(arms)}\n")
@@ -196,6 +219,21 @@ def main() -> int:
         print(answer_table)
         print()
 
+    conversation_table = ""
+    if conversation_set is not None and any(r.conversation for r in available):
+        conversation_rows = [
+            [r.arm.label]
+            + [f"{r.conversation.get(col, 0.0):.3f}" for col in CONVERSATION_COLUMNS]
+            for r in available
+            if r.conversation
+        ]
+        conversation_table = _format_table(
+            conversation_rows, ["Arm", *CONVERSATION_COLUMNS]
+        )
+        print("MULTI-TURN")
+        print(conversation_table)
+        print()
+
     # Per-family breakdown: the single most useful view, because it shows
     # which signal each question family actually depends on.
     families = sorted({f for r in available for f in r.retrieval_by_family})
@@ -219,6 +257,7 @@ def main() -> int:
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "question_set": question_set.name,
+        "conversation_set": conversation_set.name if conversation_set else None,
         "questions_answerable": len(question_set.answerable),
         "questions_unanswerable": len(question_set.unanswerable),
         "corpus_chunks": runner.judge.corpus_size,
@@ -234,6 +273,22 @@ def main() -> int:
                 "answer": r.answer,
                 "latency_p50_ms": r.latency_p50_ms,
                 "latency_p95_ms": r.latency_p95_ms,
+                "conversation": r.conversation,
+                "turns": [
+                    {
+                        "conversation": t.conversation_id,
+                        "turn": t.turn_index,
+                        "question": t.question,
+                        "depends_on_history": t.depends_on_history,
+                        "followup_kind": t.followup_kind,
+                        "mrr": t.retrieval.get("MRR", 0.0),
+                        "resolved_mrr": t.resolved_retrieval.get("MRR"),
+                        "answer_stable": t.answer_stable,
+                        "citations_stable": t.citations_stable,
+                        "answer_correct": t.answer_correct,
+                    }
+                    for t in r.turn_outcomes
+                ],
                 "per_question": [
                     {
                         "id": o.question_id,
@@ -263,6 +318,13 @@ def main() -> int:
         "",
         f"- Question set: `{question_set.name}` - {len(question_set.answerable)} answerable, "
         f"{len(question_set.unanswerable)} unanswerable",
+        (
+            f"- Conversations: `{conversation_set.name}` - "
+            f"{len(conversation_set.conversations)} threads, {conversation_set.turn_count} turns, "
+            f"{conversation_set.followup_turns} elliptical"
+            if conversation_set is not None
+            else "- Conversations: not run"
+        ),
         f"- Corpus: {runner.judge.corpus_size} chunks over {count} documents",
         f"- Embeddings: `{embedder.model_id}` (semantic={embedder.semantic})",
         f"- Generation: `{llm.model}` (hosted={llm.hosted})",
@@ -278,6 +340,23 @@ def main() -> int:
     ]
     if answer_table:
         report += ["## Answer quality", "", answer_table, ""]
+    if conversation_table:
+        report += [
+            "## Multi-turn",
+            "",
+            conversation_table,
+            "",
+            "- `AnswerStable` / `CiteStable`: a self-contained question asked",
+            "  mid-conversation must give the same answer it gives cold. Below",
+            "  1.0 means conversation state is leaking into answering.",
+            "- `KeywordMRR` is retrieval on follow-ups that still name",
+            "  something discriminating (\"And Castellan Freight?\");",
+            "  `ReferentMRR` on those that do not (\"What service level does it",
+            "  require?\"). `ResolvedMRR` is the ceiling a query rewriter would",
+            "  approach, and `ReferentGap` is what the hard cases lose without",
+            "  one. Query rewriting is not implemented.",
+            "",
+        ]
     report += [
         "## Reading these numbers",
         "",

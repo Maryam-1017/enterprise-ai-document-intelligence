@@ -20,8 +20,18 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
-from app.evaluation.dataset import EvalQuestion, QuestionSet, RelevanceJudge
-from app.evaluation.metrics import Aggregate, AnswerScores, RetrievalScores
+from app.evaluation.dataset import (
+    ConversationSet,
+    EvalQuestion,
+    QuestionSet,
+    RelevanceJudge,
+)
+from app.evaluation.metrics import (
+    Aggregate,
+    AnswerScores,
+    ConversationScores,
+    RetrievalScores,
+)
 from app.rag.engine import RAGEngine
 from app.rag.retriever import Retriever
 from app.reranking.base import NoopReranker
@@ -121,6 +131,25 @@ class QuestionOutcome:
     top_document: str = ""
 
 
+def _cited_documents(result) -> frozenset[str]:
+    """Which documents an answer cited, order-independent."""
+    return frozenset(c.document_title.lower() for c in result.citations)
+
+
+@dataclass(slots=True)
+class TurnOutcome:
+    conversation_id: str
+    turn_index: int
+    question: str
+    depends_on_history: bool
+    followup_kind: str = ""
+    retrieval: dict[str, float] = field(default_factory=dict)
+    resolved_retrieval: dict[str, float] = field(default_factory=dict)
+    answer_stable: float | None = None
+    citations_stable: float | None = None
+    answer_correct: float = 0.0
+
+
 @dataclass(slots=True)
 class ArmResult:
     arm: Arm
@@ -130,6 +159,8 @@ class ArmResult:
     latency_p50_ms: float = 0.0
     latency_p95_ms: float = 0.0
     outcomes: list[QuestionOutcome] = field(default_factory=list)
+    conversation: dict[str, float] = field(default_factory=dict)
+    turn_outcomes: list[TurnOutcome] = field(default_factory=list)
     failed: str = ""
 
 
@@ -141,10 +172,12 @@ class EvaluationRunner:
         organization_id: str,
         question_set: QuestionSet,
         score_answers: bool = True,
+        conversation_set: ConversationSet | None = None,
     ) -> None:
         self.db = db
         self.organization_id = organization_id
         self.questions = question_set
+        self.conversations = conversation_set
         self.score_answers = score_answers
         self.judge = RelevanceJudge(db, organization_id)
         self._reranker_cache: dict = {}
@@ -220,6 +253,145 @@ class EvaluationRunner:
             refused_correctly=0.0,
         ).as_dict()
 
+    # ----------------------------------------------------------- multi-turn
+
+    def run_conversations(
+        self, retriever: Retriever, engine: RAGEngine
+    ) -> tuple[dict[str, float], list[TurnOutcome]]:
+        """Replay each conversation in order, measuring two distinct things.
+
+        For every turn, retrieval is scored on the question exactly as a user
+        would type it. Then:
+
+        * A **self-contained** turn is additionally answered a second time
+          with no history at all. The two answers must match - that is the
+          stability check, and it is the regression test for conversation
+          state leaking into answer scoring.
+        * A **follow-up** turn is additionally retrieved for using its
+          resolved form. The difference between the two is what an unresolved
+          referent costs, and therefore what query rewriting would buy.
+
+        History accumulates exactly as the chat API builds it, so this
+        exercises the real code path rather than a simulation of it.
+        """
+        if self.conversations is None:
+            return {}, []
+
+        stability = Aggregate()
+        self_contained = Aggregate()
+        followups = Aggregate()
+        by_kind: dict[str, Aggregate] = {}
+        outcomes: list[TurnOutcome] = []
+
+        for conversation in self.conversations.conversations:
+            history: list[tuple[str, str]] = []
+
+            for index, turn in enumerate(conversation.turns):
+                question_id = f"{conversation.id}.{index}"
+                as_question = turn.as_question(question_id)
+
+                chunks, _ = self._retrieve(retriever, Arm(key="", label=""), as_question)
+                relevance = self.judge.relevance_vector(
+                    as_question, [c.chunk_id for c in chunks]
+                )
+                scores = RetrievalScores.compute(
+                    relevance, self.judge.total_relevant(as_question)
+                ).as_dict()
+
+                outcome = TurnOutcome(
+                    conversation_id=conversation.id,
+                    turn_index=index,
+                    question=turn.question,
+                    depends_on_history=turn.depends_on_history,
+                    followup_kind=turn.followup_kind,
+                    retrieval=scores,
+                )
+
+                # The answer the user actually gets, with the conversation so far.
+                with_history = engine.answer(
+                    self.db,
+                    organization_id=self.organization_id,
+                    question=turn.question,
+                    history=history,
+                )
+                answer_text = with_history.answer.lower()
+                outcome.answer_correct = (
+                    1.0
+                    if turn.answer_contains
+                    and all(token.lower() in answer_text for token in turn.answer_contains)
+                    else 0.0
+                )
+
+                if turn.depends_on_history:
+                    resolved = turn.as_question(question_id, resolved=True)
+                    resolved_chunks, _ = self._retrieve(
+                        retriever, Arm(key="", label=""), resolved
+                    )
+                    resolved_relevance = self.judge.relevance_vector(
+                        resolved, [c.chunk_id for c in resolved_chunks]
+                    )
+                    outcome.resolved_retrieval = RetrievalScores.compute(
+                        resolved_relevance, self.judge.total_relevant(resolved)
+                    ).as_dict()
+                    pair = {
+                        "FollowUpMRR": scores["MRR"],
+                        "ResolvedMRR": outcome.resolved_retrieval["MRR"],
+                        "FollowUpCorrect": outcome.answer_correct,
+                    }
+                    followups.add(pair)
+                    by_kind.setdefault(turn.followup_kind or "keyword", Aggregate()).add(pair)
+                else:
+                    self_contained.add(
+                        {"SelfMRR": scores["MRR"], "SelfCorrect": outcome.answer_correct}
+                    )
+                    # Stability only means something once there is history to
+                    # interfere; the first turn is its own control.
+                    if index > 0:
+                        standalone = engine.answer(
+                            self.db,
+                            organization_id=self.organization_id,
+                            question=turn.question,
+                            history=[],
+                        )
+                        outcome.answer_stable = (
+                            1.0 if standalone.answer == with_history.answer else 0.0
+                        )
+                        outcome.citations_stable = (
+                            1.0
+                            if _cited_documents(standalone) == _cited_documents(with_history)
+                            else 0.0
+                        )
+                        stability.add(
+                            {
+                                "AnswerStable": outcome.answer_stable,
+                                "CiteStable": outcome.citations_stable,
+                            }
+                        )
+
+                outcomes.append(outcome)
+                history.append(("user", turn.question))
+                history.append(("assistant", with_history.answer))
+
+        stability_means = stability.means()
+        self_means = self_contained.means()
+        followup_means = followups.means()
+        keyword_means = by_kind.get("keyword", Aggregate()).means()
+        referent_means = by_kind.get("referent", Aggregate()).means()
+
+        scores = ConversationScores(
+            answer_stable=stability_means.get("AnswerStable", 0.0),
+            citations_stable=stability_means.get("CiteStable", 0.0),
+            self_contained_mrr=self_means.get("SelfMRR", 0.0),
+            self_contained_correct=self_means.get("SelfCorrect", 0.0),
+            followup_mrr=followup_means.get("FollowUpMRR", 0.0),
+            followup_resolved_mrr=followup_means.get("ResolvedMRR", 0.0),
+            followup_correct=followup_means.get("FollowUpCorrect", 0.0),
+            keyword_followup_mrr=keyword_means.get("FollowUpMRR", 0.0),
+            referent_followup_mrr=referent_means.get("FollowUpMRR", 0.0),
+            referent_resolved_mrr=referent_means.get("ResolvedMRR", 0.0),
+        )
+        return scores.as_dict(), outcomes
+
     # ------------------------------------------------------------------ run
 
     def run_arm(self, arm: Arm) -> ArmResult:
@@ -287,6 +459,13 @@ class EvaluationRunner:
             result.latency_p50_ms = statistics.median(ordered)
             index = max(0, int(len(ordered) * 0.95) - 1)
             result.latency_p95_ms = ordered[index]
+
+        # Multi-turn needs an engine: stability is a property of the answer,
+        # not of retrieval alone.
+        if self.conversations is not None and engine is not None:
+            result.conversation, result.turn_outcomes = self.run_conversations(
+                retriever, engine
+            )
 
         return result
 

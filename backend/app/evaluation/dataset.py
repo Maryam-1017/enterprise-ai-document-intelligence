@@ -128,3 +128,113 @@ class RelevanceJudge:
     def relevance_vector(self, question: EvalQuestion, retrieved_chunk_ids: list[str]) -> list[int]:
         relevant = self.relevant_ids(question)
         return [1 if chunk_id in relevant else 0 for chunk_id in retrieved_chunk_ids]
+
+
+# ---------------------------------------------------------------- multi-turn
+
+DEFAULT_CONVERSATIONS = PROJECT_ROOT / "evaluation" / "datasets" / "conversations.json"
+
+
+@dataclass(slots=True)
+class ConversationTurn:
+    question: str
+    expected_documents: list[str] = field(default_factory=list)
+    expected_pages: list[int] = field(default_factory=list)
+    answer_contains: list[str] = field(default_factory=list)
+
+    # True when the question cannot be resolved without the preceding turns
+    # ("and for directors?"). `resolved_question` is the fully specified form
+    # a query rewriter would produce, used as the achievable ceiling.
+    depends_on_history: bool = False
+    resolved_question: str = ""
+    # "keyword"  - still names something discriminating ("And Castellan Freight?")
+    # "referent" - carries no discriminating term at all ("What service level
+    #              does it require?"); only the pronoun separates the
+    #              candidates, so retrieval cannot resolve it unaided.
+    followup_kind: str = ""
+
+    def as_question(self, question_id: str, *, resolved: bool = False) -> EvalQuestion:
+        """Adapt a turn to the single-turn shape so RelevanceJudge can score it."""
+        return EvalQuestion(
+            id=question_id,
+            question=self.resolved_question if resolved else self.question,
+            family="followup" if self.depends_on_history else "self-contained",
+            expected_documents=self.expected_documents,
+            expected_pages=self.expected_pages,
+            answer_contains=self.answer_contains,
+        )
+
+
+@dataclass(slots=True)
+class Conversation:
+    id: str
+    title: str
+    turns: list[ConversationTurn]
+
+
+@dataclass(slots=True)
+class ConversationSet:
+    name: str
+    conversations: list[Conversation]
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def turn_count(self) -> int:
+        return sum(len(c.turns) for c in self.conversations)
+
+    @property
+    def followup_turns(self) -> int:
+        return sum(1 for c in self.conversations for t in c.turns if t.depends_on_history)
+
+    def followups_of_kind(self, kind: str) -> int:
+        return sum(
+            1
+            for c in self.conversations
+            for t in c.turns
+            if t.depends_on_history and t.followup_kind == kind
+        )
+
+    @property
+    def self_contained_turns(self) -> int:
+        return self.turn_count - self.followup_turns
+
+
+def load_conversations(path: Path | str | None = None) -> ConversationSet:
+    source = Path(path) if path else DEFAULT_CONVERSATIONS
+    if not source.exists():
+        raise FileNotFoundError(f"Conversation set not found at {source}.")
+    payload = json.loads(source.read_text(encoding="utf-8"))
+
+    conversations = []
+    for item in payload["conversations"]:
+        turns = [
+            ConversationTurn(
+                question=turn["question"],
+                expected_documents=turn.get("expected_documents", []),
+                expected_pages=turn.get("expected_pages", []) or [],
+                answer_contains=turn.get("answer_contains", []) or [],
+                depends_on_history=turn.get("depends_on_history", False),
+                resolved_question=turn.get("resolved_question", ""),
+                followup_kind=turn.get("followup_kind", ""),
+            )
+            for turn in item["turns"]
+        ]
+        for index, turn in enumerate(turns):
+            if turn.depends_on_history:
+                if not turn.resolved_question:
+                    raise ValueError(
+                        f"{item['id']} turn {index}: depends_on_history needs a resolved_question"
+                    )
+                if index == 0:
+                    raise ValueError(
+                        f"{item['id']} turn 0 cannot depend on history - nothing precedes it"
+                    )
+        conversations.append(
+            Conversation(id=item["id"], title=item.get("title", item["id"]), turns=turns)
+        )
+
+    return ConversationSet(
+        name=payload.get("name", source.stem),
+        conversations=conversations,
+        notes=payload.get("notes", []),
+    )

@@ -281,9 +281,12 @@ backend. This is flagged in `frontend/src/lib/api.js` rather than hidden.
 
 This is Stage 1 of the plan. Not yet built:
 
-- **Query rewriting** for conversational follow-ups. The history is already
-  threaded into the prompt, but the *retrieval* query is still the raw
-  question, so "what about the 2025 edition?" retrieves poorly on its own.
+- **Query rewriting** for conversational follow-ups. History reaches the
+  prompt but never the retrieval query, so "what service level does it
+  require?" is searched for verbatim. The multi-turn evaluation arm measures
+  exactly what that costs: 0.300-0.765 MRR on referent-only follow-ups,
+  against a ceiling of 1.000 when the same questions are asked in resolved
+  form. Best-evidenced next feature.
 - **GraphRAG / Neo4j.** Deliberately last. A reliable, measured RAG pipeline is
   worth more than a complicated one that answers unpredictably.
 - **Document comparison, summarisation, admin user management.**

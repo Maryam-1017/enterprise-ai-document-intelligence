@@ -64,10 +64,13 @@ retrieving *Harrow's* rather than *Castellan's* is the real task.
 ```bash
 python -m scripts.evaluate                       # all arms, offline stack
 python -m scripts.evaluate --cross-encoder       # include the neural reranker
+python -m scripts.evaluate --no-conversations    # skip the multi-turn arm
 ```
 
 Scores every retrieval strategy against a 58-question ground-truth set with
-Precision@K, Recall@K, MRR, nDCG and citation metrics, and writes a report to
+Precision@K, Recall@K, MRR, nDCG and citation metrics, then replays 8
+multi-turn conversations to measure whether earlier turns corrupt later
+answers and what unresolved pronouns cost. Writes a report to
 `evaluation/results/`.
 
 `scripts/demo.py` prints each answer with its citations and the measured
@@ -82,7 +85,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-159 tests, no network and no API key required.
+171 tests, no network and no API key required.
 
 ---
 
@@ -188,7 +191,7 @@ backend/
     jobs/                queue interface, thread pool, Celery
     storage/             content-addressed object storage
   scripts/               sample docs, demo, evaluate, reindex, enable_pgvector
-  tests/                 159 tests
+  tests/                 171 tests
 frontend/src/            React SPA: chat, documents, dashboard
 docs/                    architecture, database design, API reference
 infrastructure/docker/   Dockerfiles, nginx, pgvector init
@@ -222,7 +225,9 @@ nDCG and citation quality across six retrieval configurations.
 
 Deliberately **not** built yet, in planned order:
 
-1. Query rewriting for conversational follow-ups
+1. Query rewriting for conversational follow-ups — now the best-evidenced
+   next step: the multi-turn arm measures its absence at 0.300-0.765 MRR on
+   referent-only follow-ups, against a ceiling of 1.000
 2. Document comparison and summarisation
 3. GraphRAG with Neo4j
 4. An LLM-judged faithfulness metric to replace the structural citation check

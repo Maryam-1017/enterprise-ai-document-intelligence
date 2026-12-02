@@ -1,0 +1,216 @@
+{
+  "name": "northwind-conversations-v2",
+  "corpus": "sample_documents",
+  "notes": [
+    "Multi-turn ground truth for the generated sample corpus. The single-turn set asks every question in isolation, which is why it never caught a bug where chat history leaked into answer scoring.",
+    "Two kinds of turn, measuring two different things.",
+    "A turn with depends_on_history=false is self-contained: asked cold it has exactly one right answer. Asked after unrelated turns it must still give that same answer. Any drift is interference from the conversation, and that is the regression this set exists to catch.",
+    "A turn with depends_on_history=true cannot be resolved without the preceding turns. resolved_question is the fully specified form a query rewriter would produce, and the gap between retrieval on the two is the measured value of query rewriting, which is not implemented.",
+    "Follow-ups come in two strengths, deliberately mixed because real conversations contain both. A 'keyword' follow-up still names something discriminating ('And Castellan Freight?') and often retrieves correctly by accident. A 'referent' follow-up carries no discriminating term at all ('What service level does it require?') - every candidate document contains the words 'service level', so only the pronoun distinguishes them. Reporting only the first kind would badly understate what query rewriting is worth.",
+    "Conversations c03, c04 and c06 switch topic mid-stream, and c06 moves between two documents that both state payment terms in days. Those are the hardest interference cases."
+  ],
+  "conversations": [
+    {
+      "id": "c01",
+      "title": "Comparing handbook editions",
+      "turns": [
+        {
+          "question": "How many days of paid annual leave does the 2026 handbook give?",
+          "expected_documents": ["employee-handbook-2026"],
+          "expected_pages": [2],
+          "answer_contains": ["25"]
+        },
+        {
+          "question": "What about the 2025 edition?",
+          "depends_on_history": true,
+          "followup_kind": "keyword",
+          "resolved_question": "How many days of paid annual leave did the 2025 handbook give?",
+          "expected_documents": ["employee-handbook-2025"],
+          "expected_pages": [2],
+          "answer_contains": ["22"]
+        },
+        {
+          "question": "How many of those days can be carried over?",
+          "depends_on_history": true,
+          "followup_kind": "referent",
+          "resolved_question": "How many unused annual leave days could be carried over under the 2025 handbook?",
+          "expected_documents": ["employee-handbook-2025"],
+          "expected_pages": [2],
+          "answer_contains": ["3"]
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "title": "Comparing vendor agreements",
+      "turns": [
+        {
+          "question": "What is the monthly fee in the Harrow Logistics agreement?",
+          "expected_documents": ["vendor-agreement-harrow"],
+          "answer_contains": ["18,500"]
+        },
+        {
+          "question": "And Castellan Freight?",
+          "depends_on_history": true,
+          "followup_kind": "keyword",
+          "resolved_question": "What is the monthly fee in the Castellan Freight agreement?",
+          "expected_documents": ["vendor-agreement-castellan"],
+          "answer_contains": ["22,750"]
+        },
+        {
+          "question": "What service level does it require?",
+          "depends_on_history": true,
+          "followup_kind": "referent",
+          "resolved_question": "What delivery success rate must Castellan Freight maintain?",
+          "expected_documents": ["vendor-agreement-castellan"],
+          "answer_contains": ["99.2"]
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "title": "Leave policy, then an unrelated employee lookup",
+      "turns": [
+        {
+          "question": "How many days of paid sick leave does the 2026 handbook give?",
+          "expected_documents": ["employee-handbook-2026"],
+          "expected_pages": [2],
+          "answer_contains": ["10"]
+        },
+        {
+          "question": "What is employee E-1004's role?",
+          "expected_documents": ["headcount"],
+          "answer_contains": ["Operations Analyst"]
+        },
+        {
+          "question": "What department does Eleanor Voss work in?",
+          "expected_documents": ["headcount"],
+          "answer_contains": ["Finance"]
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "title": "Security policy, then travel policy",
+      "turns": [
+        {
+          "question": "How quickly must a suspected security incident be reported?",
+          "expected_documents": ["security-policy"],
+          "answer_contains": ["24"]
+        },
+        {
+          "question": "What is the nightly accommodation cap in major cities?",
+          "expected_documents": ["travel-policy"],
+          "answer_contains": ["180"]
+        },
+        {
+          "question": "What is the daily meal allowance for international travel?",
+          "expected_documents": ["travel-policy"],
+          "answer_contains": ["55"]
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "title": "Notice periods across editions",
+      "turns": [
+        {
+          "question": "Under the 2026 handbook, what is the notice period after probation for staff below director level?",
+          "expected_documents": ["employee-handbook-2026"],
+          "expected_pages": [3],
+          "answer_contains": ["30"]
+        },
+        {
+          "question": "And for directors?",
+          "depends_on_history": true,
+          "followup_kind": "keyword",
+          "resolved_question": "Under the 2026 handbook, what is the notice period for directors?",
+          "expected_documents": ["employee-handbook-2026"],
+          "expected_pages": [3],
+          "answer_contains": ["90"]
+        },
+        {
+          "question": "What was it in the previous edition?",
+          "depends_on_history": true,
+          "followup_kind": "referent",
+          "resolved_question": "Under the 2025 handbook, what is the notice period for directors?",
+          "expected_documents": ["employee-handbook-2025"],
+          "expected_pages": [3],
+          "answer_contains": ["60"]
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "title": "Two documents that both state payment terms in days",
+      "turns": [
+        {
+          "question": "What are the standard supplier payment terms in the procurement policy?",
+          "expected_documents": ["procurement-policy"],
+          "answer_contains": ["45"]
+        },
+        {
+          "question": "How many days do we have to pay a Pellworth Haulage invoice?",
+          "expected_documents": ["vendor-agreement-pellworth"],
+          "answer_contains": ["60"]
+        },
+        {
+          "question": "How long is its initial term?",
+          "depends_on_history": true,
+          "followup_kind": "referent",
+          "resolved_question": "How long is the initial term of the Pellworth Haulage agreement?",
+          "expected_documents": ["vendor-agreement-pellworth"],
+          "answer_contains": ["12"]
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "title": "Retention policy, then an elliptical record-type follow-up",
+      "turns": [
+        {
+          "question": "How long are financial records retained?",
+          "expected_documents": ["data-retention-policy"],
+          "answer_contains": ["10"]
+        },
+        {
+          "question": "And employee records?",
+          "depends_on_history": true,
+          "followup_kind": "keyword",
+          "resolved_question": "How long are employee records retained after employment ends?",
+          "expected_documents": ["data-retention-policy"],
+          "answer_contains": ["7"]
+        },
+        {
+          "question": "How long must a company password be?",
+          "expected_documents": ["it-acceptable-use"],
+          "answer_contains": ["14"]
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "title": "Liability cap, with a pronoun-only comparison",
+      "turns": [
+        {
+          "question": "What is the cap on Harrow Logistics' liability?",
+          "expected_documents": ["vendor-agreement-harrow"],
+          "answer_contains": ["12"]
+        },
+        {
+          "question": "How much notice is needed to terminate it for convenience?",
+          "depends_on_history": true,
+          "followup_kind": "referent",
+          "resolved_question": "How much notice is needed to terminate the Harrow Logistics agreement for convenience?",
+          "expected_documents": ["vendor-agreement-harrow"],
+          "answer_contains": ["90"]
+        },
+        {
+          "question": "What is the daily meal allowance for domestic travel?",
+          "expected_documents": ["travel-policy"],
+          "answer_contains": ["35"]
+        }
+      ]
+    }
+  ]
+}

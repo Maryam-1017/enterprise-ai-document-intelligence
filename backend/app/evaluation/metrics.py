@@ -154,3 +154,66 @@ class Aggregate:
         if not self.count:
             return dict.fromkeys(self.sums, 0.0)
         return {key: total / self.count for key, total in self.sums.items()}
+
+
+@dataclass(slots=True)
+class ConversationScores:
+    """Multi-turn quality.
+
+    Two independent things, kept separate because they have different causes
+    and different fixes.
+
+    **Stability** answers: does an earlier turn corrupt a later one? A
+    self-contained question has one right answer whether asked cold or after
+    three unrelated turns. Anything less than 1.0 means conversation state is
+    leaking into a place it should not reach. `AnswerStable` is exact text
+    equality, which is meaningful for the deterministic extractive provider
+    and too strict for a sampling model; `CiteStable` compares the set of
+    cited documents and is the metric to read with a hosted LLM.
+
+    **Follow-up resolution** answers: can an elliptical question be answered
+    at all? `FollowUpMRR` is retrieval on the question as asked ("and for
+    directors?"); `ResolvedMRR` is retrieval on the fully specified form a
+    query rewriter would produce. `ReferentGap` is the difference, and is the
+    measured value of query rewriting - a feature this platform does not have.
+    """
+
+    answer_stable: float = 0.0
+    citations_stable: float = 0.0
+    self_contained_mrr: float = 0.0
+    self_contained_correct: float = 0.0
+    followup_mrr: float = 0.0
+    followup_resolved_mrr: float = 0.0
+    followup_correct: float = 0.0
+    # Split by how much the question gives away on its own. Averaging the two
+    # together hides the case query rewriting actually exists to fix.
+    keyword_followup_mrr: float = 0.0
+    referent_followup_mrr: float = 0.0
+    referent_resolved_mrr: float = 0.0
+
+    @property
+    def referent_gap(self) -> float:
+        """Retrieval quality lost to unresolved referents, over all follow-ups."""
+        return self.followup_resolved_mrr - self.followup_mrr
+
+    @property
+    def hard_referent_gap(self) -> float:
+        """The same, over referent-only follow-ups.
+
+        This is the number that matters. A keyword follow-up often retrieves
+        correctly by accident, which flatters the combined figure.
+        """
+        return self.referent_resolved_mrr - self.referent_followup_mrr
+
+    def as_dict(self) -> dict[str, float]:
+        return {
+            "AnswerStable": self.answer_stable,
+            "CiteStable": self.citations_stable,
+            "SelfMRR": self.self_contained_mrr,
+            "SelfCorrect": self.self_contained_correct,
+            "FollowUpMRR": self.followup_mrr,
+            "ResolvedMRR": self.followup_resolved_mrr,
+            "KeywordMRR": self.keyword_followup_mrr,
+            "ReferentMRR": self.referent_followup_mrr,
+            "ReferentGap": self.hard_referent_gap,
+        }
