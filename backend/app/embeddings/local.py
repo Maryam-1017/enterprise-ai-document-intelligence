@@ -50,7 +50,15 @@ class SentenceTransformerEmbedder(Embedder):
         with _LOAD_LOCK:
             logger.info("Loading embedding model %s (first run downloads weights)", model_id)
             self._model = SentenceTransformer(model_id)
-        self.dimension = int(self._model.get_sentence_embedding_dimension())
+        # sentence-transformers 6 renamed this; 3.x and 4.x only have the old
+        # name. Ask for the new one first and fall back, so the same source
+        # runs against whichever version the host resolved.
+        get_dimension = getattr(
+            self._model,
+            "get_embedding_dimension",
+            None,
+        ) or self._model.get_sentence_embedding_dimension
+        self.dimension = int(get_dimension())
         self._query_prefix = _QUERY_PREFIXES.get(model_id, "")
         self._document_prefix = _DOCUMENT_PREFIXES.get(model_id, "")
 

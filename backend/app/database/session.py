@@ -23,6 +23,10 @@ settings = get_settings()
 _schema_lock = threading.Lock()
 _schema_ready = False
 
+# Long enough to outlast an indexing commit on a slow disk, short enough that
+# a genuine deadlock still surfaces rather than hanging the request forever.
+SQLITE_BUSY_TIMEOUT_SECONDS = 30.0
+
 
 class Base(DeclarativeBase):
     pass
@@ -32,9 +36,19 @@ def _build_engine() -> Engine:
     url = settings.resolved_database_url
     kwargs: dict = {"pool_pre_ping": True, "future": True}
     if url.startswith("sqlite"):
-        # check_same_thread=False: the background job workers touch the same
-        # SQLite file from worker threads.
-        kwargs["connect_args"] = {"check_same_thread": False}
+        kwargs["connect_args"] = {
+            # The background job workers touch the same SQLite file from
+            # worker threads.
+            "check_same_thread": False,
+            # How long a writer waits for the lock before giving up.
+            #
+            # WAL lets readers run alongside a writer, but writers still
+            # serialise. Without a busy timeout SQLite does not queue them -
+            # it fails the loser immediately with "database is locked". With
+            # two indexing workers and a seeding thread all committing, that
+            # is not an edge case, it is the normal path.
+            "timeout": SQLITE_BUSY_TIMEOUT_SECONDS,
+        }
     return create_engine(url, **kwargs)
 
 
@@ -49,6 +63,9 @@ def _sqlite_pragmas(dbapi_connection, connection_record) -> None:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA journal_mode=WAL")
+        # Redundant with connect_args["timeout"], which sets the same thing,
+        # but stated here so the intent survives a change to either one.
+        cursor.execute(f"PRAGMA busy_timeout={int(SQLITE_BUSY_TIMEOUT_SECONDS * 1000)}")
         cursor.close()
 
 
