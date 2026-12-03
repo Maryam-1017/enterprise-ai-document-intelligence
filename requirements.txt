@@ -1,35 +1,54 @@
 # Dependencies for the Hugging Face Space (Gradio SDK installs from this file).
 #
-# The CPU wheel is pinned explicitly. Plain `torch==2.5.1` resolves to the
-# CUDA build from PyPI, which is roughly 2.5 GB of GPU libraries that a CPU
-# Space can never use - it slows the build and can exhaust the image budget.
---extra-index-url https://download.pytorch.org/whl/cpu
+# Ranges, not exact pins, and that is deliberate.
+#
+# The Space does not install this file on its own. It appends its own
+# requirements to the same pip command:
+#
+#   pip install -r requirements.txt "torch<=2.13.0" gradio[oauth,mcp]==6.33.0 \
+#               "uvicorn>=0.14.0" "websockets>=10.4" spaces==0.52.1 requests
+#
+# pip must find one set of versions satisfying both halves at once. An exact
+# pin such as `fastapi==0.115.6` on this side forbids whatever gradio 6.33
+# needs on the other, and the resolution fails for the whole build. Ranges
+# let pip choose something that works for both.
+#
+# backend/requirements.txt keeps the exact pins, for local development and
+# for the Dockerfile, where nothing else competes for the resolution.
+#
+# The Space base image is python:3.10, not the 3.12 used locally, so the
+# floors stay low enough to resolve there.
 
 # ---- Core API ----
-fastapi==0.115.6
-uvicorn[standard]==0.34.0
-pydantic==2.10.4
-pydantic-settings==2.7.1
-python-multipart==0.0.20
-email-validator==2.2.0
+fastapi>=0.115
+pydantic>=2.9
+pydantic-settings>=2.6
+python-multipart>=0.0.18
+email-validator>=2.2
 
 # ---- Database ----
-SQLAlchemy==2.0.36
+SQLAlchemy>=2.0,<2.1
 
 # ---- Auth ----
-PyJWT==2.10.1
+PyJWT>=2.9
 
 # ---- Numerics ----
-numpy==2.2.1
+numpy>=1.26
 
 # ---- Document extraction ----
-PyMuPDF==1.25.1
-python-docx==1.1.2
+PyMuPDF>=1.24
+python-docx>=1.1
 
-# ---- Real semantic embeddings (CPU) ----
-torch==2.5.1+cpu
-sentence-transformers==3.3.1
+# ---- Semantic embeddings ----
+# The Space already adds `torch<=2.13.0`; the floor here is the lowest
+# version ZeroGPU accepts. No GPU is ever requested - the model runs on the
+# host CPU - but ZeroGPU validates the version regardless.
+torch>=2.8,<2.14
+sentence-transformers>=3.0,<7
 
 # ---- OCR (needs the tesseract binary from packages.txt) ----
-pytesseract==0.3.13
-Pillow==11.1.0
+pytesseract>=0.3.13
+Pillow>=10.0
+
+# uvicorn is deliberately absent: the Space installs `uvicorn>=0.14.0`
+# itself, and pinning it here is one more way to break the resolution.

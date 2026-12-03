@@ -96,15 +96,26 @@ def main() -> int:
 
     import uvicorn
 
+    from app.database.session import init_db
     from app.main import app as fastapi_app
 
     frontend = Path(os.environ["FRONTEND_DIR"])
-    if not (frontend / "index.html").is_file():
+    if (frontend / "index.html").is_file():
+        logger.info("Serving the built frontend from %s", frontend)
+    else:
         logger.warning(
             "No built frontend at %s. The API will answer but there is no UI. "
-            "Run `npm run build` in frontend/ and commit frontend/dist.",
+            "Run `npm run build` in frontend/ and commit frontend/dist. "
+            "Present there: %s",
             frontend,
+            sorted(p.name for p in frontend.iterdir()) if frontend.is_dir() else "(no such directory)",
         )
+
+    # Create the schema once, here, before anything concurrent starts.
+    # init_db() is safe to call from several threads now, but doing it up
+    # front means the lifespan and the seeding thread both find the tables
+    # already there and do nothing, rather than relying on the guard.
+    init_db()
 
     threading.Thread(target=seed_demo_workspace, name="seed", daemon=True).start()
 
