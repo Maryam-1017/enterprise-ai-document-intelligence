@@ -1,0 +1,35 @@
+# Dependencies for the Hugging Face Space (Gradio SDK installs from this file).
+#
+# The CPU wheel is pinned explicitly. Plain `torch==2.5.1` resolves to the
+# CUDA build from PyPI, which is roughly 2.5 GB of GPU libraries that a CPU
+# Space can never use - it slows the build and can exhaust the image budget.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# ---- Core API ----
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-multipart==0.0.20
+email-validator==2.2.0
+
+# ---- Database ----
+SQLAlchemy==2.0.36
+
+# ---- Auth ----
+PyJWT==2.10.1
+
+# ---- Numerics ----
+numpy==2.2.1
+
+# ---- Document extraction ----
+PyMuPDF==1.25.1
+python-docx==1.1.2
+
+# ---- Real semantic embeddings (CPU) ----
+torch==2.5.1+cpu
+sentence-transformers==3.3.1
+
+# ---- OCR (needs the tesseract binary from packages.txt) ----
+pytesseract==0.3.13
+Pillow==11.1.0

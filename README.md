@@ -3,8 +3,8 @@ title: Enterprise AI Document Intelligence
 emoji: 📄
 colorFrom: indigo
 colorTo: purple
-sdk: docker
-app_port: 7860
+sdk: gradio
+app_file: app.py
 pinned: false
 license: mit
 short_description: Hybrid-retrieval document QA with verifiable citations
