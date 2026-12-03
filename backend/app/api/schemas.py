@@ -161,6 +161,10 @@ class ConversationOut(BaseModel):
     title: str
     created_at: datetime
     updated_at: datetime
+    # Populated by the list endpoint so a sidebar can show a thread without
+    # fetching each one. The detail endpoint leaves them at their defaults.
+    preview: str = ""
+    message_count: int = 0
 
 
 class ConversationDetail(ConversationOut):
@@ -194,3 +198,18 @@ class StatsResponse(BaseModel):
     storage_bytes: int
     avg_answer_ms: float
     tokens_used: int
+
+
+class ActivityPoint(BaseModel):
+    """One UTC day of assistant activity."""
+
+    date: str  # YYYY-MM-DD
+    questions: int
+    avg_ms: float
+
+
+class ActivityResponse(BaseModel):
+    days: int
+    total_questions: int
+    busiest_day: str = ""
+    points: list[ActivityPoint] = Field(default_factory=list)

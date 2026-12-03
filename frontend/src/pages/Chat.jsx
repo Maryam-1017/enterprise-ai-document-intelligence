@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, openDocument } from '../lib/api.js'
-import { Alert, Card, formatPages } from '../components/Common.jsx'
+import { Alert, Card, formatPages, timeAgo } from '../components/Common.jsx'
+import {
+  ChatIcon,
+  PaperclipIcon,
+  PlusIcon,
+  SendIcon,
+  TrashIcon,
+  WelcomeArt,
+} from '../components/Icons.jsx'
 
 /**
  * Renders answer text with [n] turned into clickable citation markers.
@@ -77,18 +85,33 @@ function Sources({ citations, activeMarker, onOpen }) {
 
 function Meta({ meta }) {
   if (!meta) return null
-  const evidenceColor = { strong: 'var(--good)', moderate: 'var(--warn)', weak: 'var(--warn)', none: 'var(--text-faint)' }
+  const tone = {
+    strong: 'live',
+    moderate: 'warn',
+    weak: 'warn',
+    none: 'off',
+  }[meta.evidence]
+
   return (
     <div className="meta-row">
-      <span style={{ color: evidenceColor[meta.evidence] }}>evidence: {meta.evidence}</span>
-      {!meta.grounded && <span style={{ color: 'var(--bad)' }}>ungrounded claims removed</span>}
-      <span>{meta.chunks_retrieved} of {meta.candidates_considered} chunks used</span>
-      <span>
-        {meta.strategy === 'hybrid' ? 'hybrid (vector + BM25)' : 'vector'}
-        {meta.reranker && meta.reranker !== 'none' ? ` + ${meta.reranker}` : ''}
+      <span className={`meta-chip meta-chip--${tone}`}>
+        <span className="dot" />
+        {meta.evidence} evidence
       </span>
-      <span>{meta.retrieval_ms}ms retrieval · {meta.generation_ms}ms generation</span>
-      <span className="mono">{meta.provider}/{meta.model}</span>
+      {!meta.grounded && (
+        <span className="meta-chip meta-chip--bad">ungrounded claims removed</span>
+      )}
+      <span className="meta-chip">
+        {meta.strategy === 'hybrid' ? 'hybrid · vector + BM25' : 'vector'}
+        {meta.reranker && meta.reranker !== 'none' ? ` → ${meta.reranker}` : ''}
+      </span>
+      <span className="meta-chip">
+        {meta.chunks_retrieved}/{meta.candidates_considered} chunks
+      </span>
+      <span className="meta-chip">
+        {meta.retrieval_ms}ms retrieval · {meta.generation_ms}ms generation
+      </span>
+      <span className="meta-chip mono">{meta.model}</span>
     </div>
   )
 }
@@ -99,16 +122,18 @@ const SUGGESTIONS = [
   'What are the penalties for early termination?',
 ]
 
-export default function Chat({ documents }) {
+export default function Chat({ documents, capabilities, refresh }) {
   const [conversations, setConversations] = useState([])
   const [conversationId, setConversationId] = useState(null)
   const [messages, setMessages] = useState([])
   const [question, setQuestion] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [activeMarker, setActiveMarker] = useState(null)
   const [scope, setScope] = useState('')
   const endRef = useRef(null)
+  const fileRef = useRef(null)
 
   const readyDocuments = documents.filter((d) => d.status === 'ready')
 
@@ -159,6 +184,33 @@ export default function Chat({ documents }) {
     setError('')
   }
 
+  /**
+   * The paperclip uploads into the same library the Documents tab manages.
+   * Indexing is asynchronous, so this says the file is not answerable yet
+   * instead of implying the next question can already use it.
+   */
+  async function attach(files) {
+    if (!files?.length) return
+    setError('')
+    setNotice('')
+    try {
+      const response = await api.upload(Array.from(files))
+      const names = Array.from(files)
+        .map((file) => file.name)
+        .join(', ')
+      setNotice(
+        response.accepted > 0
+          ? `Indexing ${names}. It becomes searchable once processing finishes.`
+          : `Nothing was added: ${response.results.map((r) => r.detail).join('; ')}`,
+      )
+      refresh?.()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
   async function submit(event, preset) {
     event?.preventDefault()
     const text = (preset ?? question).trim()
@@ -166,9 +218,13 @@ export default function Chat({ documents }) {
 
     setBusy(true)
     setError('')
+    setNotice('')
     setQuestion('')
     // Show the question immediately; the answer replaces the placeholder.
-    setMessages((current) => [...current, { id: `local-${Date.now()}`, role: 'user', content: text }])
+    setMessages((current) => [
+      ...current,
+      { id: `local-${Date.now()}`, role: 'user', content: text },
+    ])
 
     try {
       const payload = { question: text }
@@ -200,8 +256,12 @@ export default function Chat({ documents }) {
 
   function jumpToSource(marker) {
     setActiveMarker(marker)
-    document.getElementById(`source-${marker}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    document
+      .getElementById(`source-${marker}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
+
+  const extractive = capabilities && !capabilities.llm?.hosted
 
   return (
     <div className="chat">
@@ -209,12 +269,18 @@ export default function Chat({ documents }) {
         title="Conversations"
         className="conversations"
         actions={
-          <button className="btn btn--ghost btn--sm" onClick={startNew}>
+          <button className="btn btn--sm" onClick={startNew} type="button">
+            <PlusIcon size={14} />
             New
           </button>
         }
       >
-        {conversations.length === 0 && <p className="faint">No conversations yet.</p>}
+        {conversations.length === 0 && (
+          <p className="faint" style={{ margin: 0 }}>
+            No conversations yet.
+          </p>
+        )}
+
         {conversations.map((conversation) => (
           <div
             key={conversation.id}
@@ -225,119 +291,174 @@ export default function Chat({ documents }) {
             role="button"
             tabIndex={0}
           >
-            <span className="conversation__title">{conversation.title}</span>
+            <span className="conversation__icon" aria-hidden="true">
+              <ChatIcon size={15} />
+            </span>
+            <span className="conversation__text">
+              <span className="conversation__head">
+                <span className="conversation__title">{conversation.title}</span>
+                <span className="conversation__time">{timeAgo(conversation.updated_at)}</span>
+              </span>
+              {conversation.preview && (
+                <span className="conversation__preview">{conversation.preview}</span>
+              )}
+            </span>
             <button
-              className="btn btn--ghost btn--sm"
+              className="icon-btn icon-btn--sm conversation__delete"
               onClick={(e) => removeConversation(conversation.id, e)}
-              aria-label="Delete conversation"
+              aria-label={`Delete ${conversation.title}`}
+              type="button"
             >
-              ×
+              <TrashIcon size={14} />
             </button>
           </div>
         ))}
       </Card>
 
-      <Card title="Ask your documents">
-        {readyDocuments.length === 0 && (
-          <Alert kind="warn">
-            No documents are indexed yet. Upload some in the Documents tab — answers can only
-            come from documents in this workspace.
-          </Alert>
-        )}
-
-        <div className="thread">
-          {messages.length === 0 && readyDocuments.length > 0 && (
-            <div className="empty">
-              <p>Ask a question about your {readyDocuments.length} indexed document(s).</p>
-              <div className="row wrap" style={{ justifyContent: 'center', marginTop: 10 }}>
-                {SUGGESTIONS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    className="btn btn--sm"
-                    onClick={(e) => submit(e, suggestion)}
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            </div>
+      <section className="card chat__main">
+        <div className="card__body chat__body">
+          {readyDocuments.length === 0 && (
+            <Alert kind="warn">
+              No documents are indexed yet. Upload some in the Documents tab — answers can
+              only come from documents in this workspace.
+            </Alert>
           )}
 
-          {messages.map((message) => (
-            <div key={message.id} className={`msg msg--${message.role}`}>
-              <div className="msg__role">{message.role === 'user' ? 'You' : 'Assistant'}</div>
-              {message.role === 'assistant' ? (
-                <>
-                  <AnswerText
-                    text={message.content}
-                    citations={message.citations || []}
-                    onCite={jumpToSource}
-                  />
-                  <Sources
-                    citations={message.citations}
-                    activeMarker={activeMarker}
-                    onOpen={(id, title) => openDocument(id, title).catch((e) => setError(e.message))}
-                  />
-                  <Meta meta={message.meta} />
-                </>
-              ) : (
-                <div className="msg__body">{message.content}</div>
-              )}
-            </div>
-          ))}
-
-          {busy && (
-            <div className="msg">
-              <div className="msg__role">Assistant</div>
-              <div className="muted row">
-                <span className="dot dot--spin" /> Searching documents…
+          <div className="thread">
+            {messages.length === 0 && readyDocuments.length > 0 && (
+              <div className="welcome">
+                <WelcomeArt />
+                <h2 className="welcome__title">
+                  Welcome to <span className="welcome__accent">Document Intelligence</span>
+                </h2>
+                <p className="welcome__lede">
+                  Ask a question about your {readyDocuments.length} indexed document
+                  {readyDocuments.length === 1 ? '' : 's'}. Every answer cites the passage it
+                  came from.
+                </p>
+                <div className="suggestions">
+                  {SUGGESTIONS.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      className="suggestion"
+                      onClick={(e) => submit(e, suggestion)}
+                      type="button"
+                    >
+                      {suggestion}
+                      <span className="suggestion__arrow">→</span>
+                    </button>
+                  ))}
+                </div>
+                {extractive && (
+                  <p className="welcome__note">
+                    Running the offline extractive model: answers are assembled from retrieved
+                    passages verbatim and cannot summarise across documents.
+                  </p>
+                )}
               </div>
-            </div>
-          )}
-          <div ref={endRef} />
-        </div>
+            )}
 
-        <Alert>{error}</Alert>
+            {messages.map((message) => (
+              <div key={message.id} className={`msg msg--${message.role}`}>
+                <div className="msg__role">{message.role === 'user' ? 'You' : 'Assistant'}</div>
+                {message.role === 'assistant' ? (
+                  <>
+                    <AnswerText
+                      text={message.content}
+                      citations={message.citations || []}
+                      onCite={jumpToSource}
+                    />
+                    <Sources
+                      citations={message.citations}
+                      activeMarker={activeMarker}
+                      onOpen={(id, title) =>
+                        openDocument(id, title).catch((e) => setError(e.message))
+                      }
+                    />
+                    <Meta meta={message.meta} />
+                  </>
+                ) : (
+                  <div className="msg__body">{message.content}</div>
+                )}
+              </div>
+            ))}
 
-        <form className="composer" onSubmit={submit}>
-          <textarea
-            className="textarea grow"
-            rows={2}
-            placeholder="Ask a question about your documents…"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) submit(e)
-            }}
-            disabled={busy}
-          />
-          <button className="btn btn--primary" type="submit" disabled={busy || !question.trim()}>
-            Ask
-          </button>
-        </form>
-
-        {readyDocuments.length > 1 && (
-          <div className="row" style={{ marginTop: 10 }}>
-            <label className="faint" htmlFor="scope">
-              Limit to
-            </label>
-            <select
-              id="scope"
-              className="select"
-              style={{ maxWidth: 320 }}
-              value={scope}
-              onChange={(e) => setScope(e.target.value)}
-            >
-              <option value="">All documents</option>
-              {readyDocuments.map((document) => (
-                <option key={document.id} value={document.id}>
-                  {document.title || document.filename}
-                </option>
-              ))}
-            </select>
+            {busy && (
+              <div className="msg">
+                <div className="msg__role">Assistant</div>
+                <div className="muted row">
+                  <span className="dot dot--spin" /> Searching documents…
+                </div>
+              </div>
+            )}
+            <div ref={endRef} />
           </div>
-        )}
-      </Card>
+
+          <Alert>{error}</Alert>
+          {notice && <Alert kind="warn">{notice}</Alert>}
+
+          <form className="composer" onSubmit={submit}>
+            <button
+              className="composer__attach"
+              onClick={() => fileRef.current?.click()}
+              aria-label="Attach a document"
+              title="Attach a document"
+              type="button"
+            >
+              <PaperclipIcon size={17} />
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept=".pdf,.docx,.txt,.md,.csv"
+              hidden
+              onChange={(e) => attach(e.target.files)}
+            />
+            <textarea
+              className="composer__input"
+              rows={1}
+              placeholder="Ask a question about your documents…"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) submit(e)
+              }}
+              disabled={busy}
+            />
+            <button
+              className="btn btn--primary composer__send"
+              type="submit"
+              disabled={busy || !question.trim()}
+            >
+              <SendIcon size={15} />
+              Ask
+            </button>
+          </form>
+
+          <div className="composer__foot">
+            <span className="faint">Enter to send · Shift+Enter for a new line</span>
+            {readyDocuments.length > 1 && (
+              <label className="composer__scope">
+                <span className="faint">Limit to</span>
+                <select
+                  className="select select--sm"
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value)}
+                  aria-label="Limit the question to one document"
+                >
+                  <option value="">All documents</option>
+                  {readyDocuments.map((document) => (
+                    <option key={document.id} value={document.id}>
+                      {document.title || document.filename}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

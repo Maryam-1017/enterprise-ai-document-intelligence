@@ -98,6 +98,7 @@ export const api = {
   me: () => request('/auth/me'),
   capabilities: () => request('/health/capabilities'),
   stats: () => request('/stats'),
+  activity: (days = 30) => request('/stats/activity?days=' + days),
 
   listDocuments: (params = {}) => {
     const query = new URLSearchParams(

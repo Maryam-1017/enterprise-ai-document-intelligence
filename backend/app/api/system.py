@@ -8,12 +8,13 @@ extractive one, OCR present or not - so a demo never has to be taken on trust.
 from __future__ import annotations
 
 import os
+from datetime import date, timedelta, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
 from app.api.deps import CurrentUser, DbSession
-from app.api.schemas import CapabilityReport, StatsResponse
+from app.api.schemas import ActivityPoint, ActivityResponse, CapabilityReport, StatsResponse
 from app.config import get_settings
 from app.database.models import (
     Conversation,
@@ -22,6 +23,7 @@ from app.database.models import (
     DocumentStatus,
     Message,
     MessageRole,
+    utcnow,
 )
 from app.document_processing.ocr import ocr_status
 from app.embeddings.registry import get_embedder
@@ -138,4 +140,69 @@ def stats(user: CurrentUser, db: DbSession) -> StatsResponse:
         storage_bytes=storage_bytes,
         avg_answer_ms=round(float(avg_ms), 1),
         tokens_used=int(tokens),
+    )
+
+
+# Bound on how many assistant messages one activity call will inspect. The
+# series is bucketed in Python rather than with a SQL GROUP BY because date
+# truncation is spelled differently in SQLite and Postgres, and the stored
+# timestamps are tz-aware on Postgres but naive on SQLite, which makes a
+# bound datetime parameter compare unreliably across the two. Reading a
+# capped, ordered window and bucketing here is correct on both. If an
+# organization ever outgrows this, it becomes a dialect-aware GROUP BY.
+ACTIVITY_SCAN_LIMIT = 20_000
+
+
+@router.get("/stats/activity", response_model=ActivityResponse)
+def activity(
+    user: CurrentUser,
+    db: DbSession,
+    days: int = Query(30, ge=1, le=180),
+) -> ActivityResponse:
+    """Questions answered per UTC day, oldest bucket first.
+
+    Every day in the window is returned, including the empty ones, so the
+    caller can plot the series without inferring gaps.
+    """
+    org = user.organization_id
+
+    rows = db.execute(
+        select(Message.created_at, Message.latency_ms)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Conversation.organization_id == org)
+        .where(Message.role == MessageRole.ASSISTANT)
+        .order_by(Message.created_at.desc())
+        .limit(ACTIVITY_SCAN_LIMIT)
+    ).all()
+
+    today = utcnow().date()
+    window = [today - timedelta(days=offset) for offset in range(days - 1, -1, -1)]
+    counts: dict[date, int] = {day: 0 for day in window}
+    latencies: dict[date, int] = {day: 0 for day in window}
+    oldest = window[0]
+
+    for created_at, latency_ms in rows:
+        # SQLite returns naive datetimes; Postgres returns aware ones.
+        moment = created_at if created_at.tzinfo else created_at.replace(tzinfo=timezone.utc)
+        day = moment.astimezone(timezone.utc).date()
+        if day < oldest or day > today:
+            continue
+        counts[day] += 1
+        latencies[day] += latency_ms or 0
+
+    points = [
+        ActivityPoint(
+            date=day.isoformat(),
+            questions=counts[day],
+            avg_ms=round(latencies[day] / counts[day], 1) if counts[day] else 0.0,
+        )
+        for day in window
+    ]
+    busiest = max(points, key=lambda p: p.questions, default=None)
+
+    return ActivityResponse(
+        days=days,
+        total_questions=sum(counts.values()),
+        busiest_day=busiest.date if busiest and busiest.questions else "",
+        points=points,
     )

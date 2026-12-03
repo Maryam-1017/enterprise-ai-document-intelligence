@@ -1,0 +1,55 @@
+# Keep the build context small and the image free of host state.
+#
+# data/ matters most: it holds the local SQLite database and uploaded
+# documents. Copying it in would ship a developer's workspace - and whatever
+# they had uploaded - inside a public image.
+
+.git/
+.gitignore
+
+# Host runtime state
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/*.egg-info/
+
+# Node: reinstalled from the lockfile in the build stage
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Caches and models (re-downloaded during the build)
+.cache/
+**/*.safetensors
+
+# Not needed at runtime
+backend/tests/
+evaluation/results/
+docs/
+README.md
+*.md
+!evaluation/datasets/*.md
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

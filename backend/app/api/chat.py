@@ -199,16 +199,56 @@ def ask(payload: AskRequest, user: CurrentUser, db: DbSession) -> AskResponse:
     )
 
 
+PREVIEW_CHARS = 140
+
+
 @router.get("/conversations", response_model=list[ConversationOut])
 def list_conversations(user: CurrentUser, db: DbSession) -> list[ConversationOut]:
-    rows = db.scalars(
-        select(Conversation)
+    """Threads for the signed-in user, most recently updated first.
+
+    Carries the last message and a message count so a sidebar can render a
+    useful row without a request per thread. Both are correlated subqueries
+    rather than a second round trip or a Python loop over messages.
+    """
+    last_message = (
+        select(Message.content)
+        .where(Message.conversation_id == Conversation.id)
+        .order_by(Message.created_at.desc())
+        .limit(1)
+        .correlate(Conversation)
+        .scalar_subquery()
+    )
+    message_count = (
+        select(func.count(Message.id))
+        .where(Message.conversation_id == Conversation.id)
+        .correlate(Conversation)
+        .scalar_subquery()
+    )
+
+    rows = db.execute(
+        select(Conversation, last_message, message_count)
         .where(Conversation.organization_id == user.organization_id)
         .where(Conversation.user_id == user.id)
         .order_by(Conversation.updated_at.desc())
         .limit(100)
     ).all()
-    return [ConversationOut.model_validate(c) for c in rows]
+
+    conversations = []
+    for conversation, preview, count in rows:
+        text = " ".join((preview or "").split())
+        if len(text) > PREVIEW_CHARS:
+            text = text[: PREVIEW_CHARS - 1].rstrip() + "…"
+        conversations.append(
+            ConversationOut(
+                id=conversation.id,
+                title=conversation.title,
+                created_at=conversation.created_at,
+                updated_at=conversation.updated_at,
+                preview=text,
+                message_count=count or 0,
+            )
+        )
+    return conversations
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationDetail)

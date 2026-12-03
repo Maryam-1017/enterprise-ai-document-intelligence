@@ -1,3 +1,15 @@
+---
+title: Enterprise AI Document Intelligence
+emoji: 📄
+colorFrom: indigo
+colorTo: purple
+sdk: docker
+app_port: 7860
+pinned: false
+license: mit
+short_description: Hybrid-retrieval document QA with verifiable citations
+---
+
 # Enterprise AI Document Intelligence Platform
 
 Ask questions across an organization's documents and get answers grounded in
